@@ -32,9 +32,10 @@ npm run preview
 
 ## Where to Customize Everything
 
-All wedding details live in a single clean configuration file:
+Wedding details are organized in two clean configuration files:
 
-**`src/data/weddingConfig.ts`**
+- **`src/data/timeline.ts`** — The 5-event celebration timeline (**Mehendi, Haldi, Sangeet, Vaidik Wedding Ceremony, Night Wedding Reception**), highlights, guest guidance, and the **Dress Code & Palette Guide**.
+- **`src/data/weddingConfig.ts`** — Names, countdown, English/Marathi invitation copy, family blessings, story milestones, venue/hotels, coordinators, gallery, FAQ, WhatsApp share text, and RSVP endpoint.
 
 | Section | Key in `weddingConfig.ts` | What to Update |
 | --- | --- | --- |
@@ -43,7 +44,9 @@ All wedding details live in a single clean configuration file:
 | English & Marathi Invitation | `invitation.en` / `invitation.mr` | Formal invitation greeting, body copy, and closing |
 | Family Blessings | `familyBlessings` | Parents' & elders' names for Shirsath & Sonawane families |
 | Our Story | `storyMilestones` | Replace placeholder chapters with your real milestones |
-| Wedding Events & Dress Codes | `events` | Update timings, venue areas, addresses, Google Maps links, and color swatches |
+| Wedding Events & Dress Codes | `src/data/timeline.ts` (`celebrationTimeline`, `dressCodeGuide`) | Update timings, venue areas, highlights, dress code swatches, and Google Maps links for Mehendi, Haldi, Sangeet, Vaidik Wedding Ceremony & Night Reception |
+| WhatsApp & Share Text | `share` | Customize the pre-filled WhatsApp invitation message |
+| Sangeet Song Requests & Notes | `initialSongRequests` / `initialCoupleNotes` | Seed songs & advice shown in the interactive prompt feed |
 | Venue, Hotels & Travel | `venue` | Address, coordinates, valet notes, travel tips, and hotel block details |
 | Live Google Map Embed | `venue.mapsEmbedUrl` | Paste a Google Maps **Embed a map** `src` URL to swap the illustrated map placeholder with an interactive iframe |
 | Photo Gallery | `gallery` | Add your image files into `public/images/` and set `imageUrl: '/images/your-photo.jpg'` on each item |

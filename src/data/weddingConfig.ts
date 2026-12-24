@@ -1,32 +1,18 @@
+import {
+  celebrationTimeline,
+  type EventCategory,
+  type TimelineEvent,
+} from './timeline';
+
+export type { EventCategory, TimelineEvent };
+export type WeddingEvent = TimelineEvent;
+
 /**
  * Central configuration file for Siddhesh Shirsath & Sakshi Sonawane's wedding website.
- * Update details, timings, venues, photos, and RSVP backend endpoints right here.
+ * Event schedule details now live in `src/data/timeline.ts` and are re-exported here.
  */
 
 export type Language = 'en' | 'mr';
-
-export type EventCategory = 'All' | 'Haldi' | 'Mehendi' | 'Sangeet' | 'Wedding' | 'Reception';
-
-export interface WeddingEvent {
-  id: string;
-  category: Exclude<EventCategory, 'All'>;
-  title: string;
-  marathiTitle: string;
-  dateLabel: string;
-  isoDate: string; // e.g., '2027-03-26'
-  startTime: string; // 24h HH:mm in IST
-  endTime: string; // 24h HH:mm in IST
-  displayTime: string;
-  venueName: string;
-  venueArea: string;
-  address: string;
-  mapsUrl: string;
-  dressCode: string;
-  dressNote: string;
-  paletteSwatches: { name: string; hex: string }[];
-  description: string;
-  featured?: boolean;
-}
 
 export interface StoryMilestone {
   year: string;
@@ -64,6 +50,23 @@ export interface GuestWish {
   date: string;
 }
 
+export interface SongRequest {
+  id: string;
+  song: string;
+  artist?: string;
+  requestedBy: string;
+  dedication?: string;
+  date: string;
+}
+
+export interface CoupleNote {
+  id: string;
+  author: string;
+  category: 'Advice' | 'Memory' | 'Wish';
+  message: string;
+  date: string;
+}
+
 export interface FaqItem {
   id: string;
   question: string;
@@ -96,11 +99,17 @@ export const weddingConfig = {
     countdownTargetIso: '2027-03-27T11:30:00+05:30',
     muhuratLabel: 'Shubh Muhurat: 11:30 AM IST',
     calendarSummary: 'Wedding of Siddhesh Shirsath & Sakshi Sonawane',
-    calendarStartUtc: '20270327T060000Z', // 11:30 AM IST
-    calendarEndUtc: '20270327T163000Z', // 10:00 PM IST
+    calendarStartUtc: '20270327T050000Z', // 10:30 AM IST
+    calendarEndUtc: '20270327T173000Z', // 11:00 PM IST
     calendarLocation: 'Royal Heritage Lawn & Courtyard, Nashik, Maharashtra (Placeholder)',
     calendarDescription:
-      'Join us in celebrating the wedding of Siddhesh Shirsath & Sakshi Sonawane on Saturday, 27th March 2027.',
+      'Join us in celebrating the Vaidik Wedding Ceremony and Night Reception of Siddhesh Shirsath & Sakshi Sonawane on Saturday, 27th March 2027.',
+  },
+
+  share: {
+    title: 'Siddhesh Shirsath & Sakshi Sonawane — 27th March 2027',
+    whatsappMessage:
+      'Together with our families, we joyfully invite you to celebrate the wedding of Siddhesh Shirsath & Sakshi Sonawane on 27th March 2027! View the full schedule (Mehendi, Haldi, Sangeet, Vaidik Wedding & Night Reception), venue details, and RSVP here:',
   },
 
   hero: {
@@ -115,7 +124,7 @@ export const weddingConfig = {
       greeting: 'Dear Family & Friends,',
       body: [
         'With the blessings of our elders and the warmth of your love, we joyfully invite you to join us as we begin our forever together. Your presence has shaped every chapter of our lives, and celebrating our wedding day with you will be our greatest blessing.',
-        'From soft morning turmeric rituals and joyful evenings of music to the sacred vows beneath the mandap, we look forward to welcoming you into an intimate celebration filled with grace, laughter, and cherished memories.',
+        'From afternoon Mehendi artistry and joyful Haldi rituals to an unforgettable Sangeet, sacred Vaidik vows, and a grand Night Reception, we look forward to welcoming you into a celebration filled with grace, laughter, and cherished memories.',
       ],
       closing: 'With love and warm regards,',
       signature: 'Siddhesh & Sakshi',
@@ -126,7 +135,7 @@ export const weddingConfig = {
       greeting: 'सस्नेह नमस्कार,',
       body: [
         'आमच्या वडीलधाऱ्यांच्या आशीर्वादाने आणि आपल्या सर्वांच्या प्रेमळ सदिच्छांसह, सिद्धेश शिरसाठ आणि साक्षी सोनवणे यांच्या शुभविवाहाच्या आनंदी सोहळ्यास आपण सहकुटुंब सहपरिवार उपस्थित राहावे, हेच आमचे मनःपूर्वक आग्रहाचे निमंत्रण.',
-        'हळद, मेंदी, संगीत आणि मंगलमय लग्नविधी या प्रत्येक क्षणी आपली उपस्थिती आमच्या या सोहळ्याची शोभा वाढवेल. आपले प्रेम आणि आशीर्वाद हीच आमच्या नव्या प्रवासाची सर्वात मोठी शिदोरी आहे.',
+        'मेंदी, हळद, संगीत, वैदिक लग्नविधी आणि रात्रीचा स्वागत समारंभ या प्रत्येक क्षणी आपली उपस्थिती आमच्या सोहळ्याची शोभा वाढवेल. आपले प्रेम आणि आशीर्वाद हीच आमच्या नव्या प्रवासाची सर्वात मोठी शिदोरी आहे.',
       ],
       closing: 'आपले नम्र,',
       signature: 'सिद्धेश आणि साक्षी',
@@ -182,133 +191,12 @@ export const weddingConfig = {
     },
   ] as StoryMilestone[],
 
-  events: [
-    {
-      id: 'haldi',
-      category: 'Haldi',
-      title: 'Haldi Ceremony',
-      marathiTitle: 'हळदी समारंभ',
-      dateLabel: 'Friday, 26 March 2027',
-      isoDate: '2027-03-26',
-      startTime: '09:30',
-      endTime: '12:30',
-      displayTime: '9:30 AM – 12:30 PM',
-      venueName: 'The Garden Courtyard',
-      venueArea: 'Venue Name (Placeholder)',
-      address: 'Full street address, City, Maharashtra — 422001',
-      mapsUrl: 'https://maps.google.com/?q=Nashik+Maharashtra+India',
-      dressCode: 'Sunlit Ivory & Soft Marigold',
-      dressNote: 'Breezy cottons, chikankari, or lightweight festive silks.',
-      paletteSwatches: [
-        { name: 'Soft Ivory', hex: '#F7F1E5' },
-        { name: 'Champagne Gold', hex: '#D8B978' },
-        { name: 'Buttercup', hex: '#E6C973' },
-      ],
-      description:
-        'A bright, laughter-filled morning bathed in marigold petals, fresh jasmine, and blessings as turmeric marks the auspicious start of the celebrations.',
-    },
-    {
-      id: 'mehendi',
-      category: 'Mehendi',
-      title: 'Mehendi & High Tea',
-      marathiTitle: 'मेंदी सोहळा',
-      dateLabel: 'Friday, 26 March 2027',
-      isoDate: '2027-03-26',
-      startTime: '14:30',
-      endTime: '17:30',
-      displayTime: '2:30 PM – 5:30 PM',
-      venueName: 'The Conservatory Lawn',
-      venueArea: 'Venue Name (Placeholder)',
-      address: 'Full street address, City, Maharashtra — 422001',
-      mapsUrl: 'https://maps.google.com/?q=Nashik+Maharashtra+India',
-      dressCode: 'Botanical Sage & Pistachio',
-      dressNote: 'Flowing silhouettes, floral prints, and comfortable footwear.',
-      paletteSwatches: [
-        { name: 'Muted Sage', hex: '#5D6B52' },
-        { name: 'Olive Mist', hex: '#98A48C' },
-        { name: 'Alabaster', hex: '#FAF6F0' },
-      ],
-      description:
-        'An intimate afternoon of intricate henna artistry, acoustic melodies, artisanal chai, and delicate Maharashtrian treats under the shade of greenery.',
-    },
-    {
-      id: 'sangeet',
-      category: 'Sangeet',
-      title: 'Sangeet Soirée',
-      marathiTitle: 'संगीत संध्या',
-      dateLabel: 'Friday, 26 March 2027',
-      isoDate: '2027-03-26',
-      startTime: '19:30',
-      endTime: '23:30',
-      displayTime: '7:30 PM onwards',
-      venueName: 'The Crystal Ballroom',
-      venueArea: 'Venue Name (Placeholder)',
-      address: 'Full street address, City, Maharashtra — 422001',
-      mapsUrl: 'https://maps.google.com/?q=Nashik+Maharashtra+India',
-      dressCode: 'Champagne Shimmer & Antique Gold',
-      dressNote: 'Indo-western evening wear, lehengas, bandhgalas, or cocktail attire.',
-      paletteSwatches: [
-        { name: 'Antique Gold', hex: '#B89658' },
-        { name: 'Champagne Silk', hex: '#E3D5BF' },
-        { name: 'Espresso', hex: '#3D342C' },
-      ],
-      description:
-        'An enchanting candlelit evening of family performances, heartfelt toasts, and joyful dancing beneath glittering chandelier lights.',
-    },
-    {
-      id: 'wedding',
-      category: 'Wedding',
-      title: 'The Wedding Ceremony',
-      marathiTitle: 'शुभविवाह मुहूर्त',
-      dateLabel: 'Saturday, 27 March 2027',
-      isoDate: '2027-03-27',
-      startTime: '10:30',
-      endTime: '13:30',
-      displayTime: '10:30 AM (Muhurat: 11:30 AM)',
-      venueName: 'The Grand Silk Mandap',
-      venueArea: 'Royal Heritage Venue (Placeholder)',
-      address: 'Full street address, City, Maharashtra — 422001',
-      mapsUrl: 'https://maps.google.com/?q=Nashik+Maharashtra+India',
-      dressCode: 'Traditional Silk & Heritage Gold',
-      dressNote: 'Paithani sarees, soft pastel silks, dhoti-kurtas, or sherwanis.',
-      paletteSwatches: [
-        { name: 'Warm Cream', hex: '#FAF6F0' },
-        { name: 'Gold Zari', hex: '#C9AC72' },
-        { name: 'Heritage Sage', hex: '#5D6B52' },
-      ],
-      description:
-        'Amidst Vedic chants, soft floral showers, and draped champagne silks, Siddhesh and Sakshi exchange varmalas and take their sacred wedding vows.',
-      featured: true,
-    },
-    {
-      id: 'reception',
-      category: 'Reception',
-      title: 'Wedding Reception & Dinner',
-      marathiTitle: 'स्वागत समारंभ आणि स्नेहभोजन',
-      dateLabel: 'Saturday, 27 March 2027',
-      isoDate: '2027-03-27',
-      startTime: '19:00',
-      endTime: '22:30',
-      displayTime: '7:00 PM onwards',
-      venueName: 'The Alabaster Pavilion',
-      venueArea: 'Royal Heritage Venue (Placeholder)',
-      address: 'Full street address, City, Maharashtra — 422001',
-      mapsUrl: 'https://maps.google.com/?q=Nashik+Maharashtra+India',
-      dressCode: 'Formal Evening Elegance',
-      dressNote: 'Classic sarees, evening gowns, tailored suits, or formal ethnic ensembles.',
-      paletteSwatches: [
-        { name: 'Silk Sand', hex: '#EFE6D8' },
-        { name: 'Burnished Brass', hex: '#96763F' },
-        { name: 'Deep Olive', hex: '#4A5641' },
-      ],
-      description:
-        'Join the newlyweds for a warm, celebratory evening of blessings, fine dining, champagne toasts, and cherished portraits with family and friends.',
-    },
-  ] as WeddingEvent[],
+  /** Re-exported from src/data/timeline.ts */
+  events: celebrationTimeline,
 
   venue: {
     name: 'Royal Heritage Lawn & Courtyard',
-    subtitle: 'Venue Placeholder — Update in weddingConfig.ts',
+    subtitle: 'Venue Placeholder — Update in src/data/weddingConfig.ts',
     addressLine1: 'Survey No. [00], Heritage Avenue, Near Landmark',
     addressLine2: 'Nashik, Maharashtra 422001, India',
     mapsUrl: 'https://maps.google.com/?q=Nashik+Maharashtra+India',
@@ -316,9 +204,9 @@ export const weddingConfig = {
     mapsEmbedUrl: '',
     coordinatesLabel: '19.9975° N, 73.7898° E (Sample)',
     parkingNote:
-      'Complimentary valet parking is available at the Main Heritage Gate for all wedding functions. Dedicated drop-off lanes are arranged for senior guests and families with young children.',
+      'Complimentary valet parking is available at the Main Heritage Gate for all five celebrations. Dedicated drop-off lanes are arranged for senior guests and families with young children.',
     accessibilityNote:
-      'Step-free ramps, golf-cart transfers from the gate to the mandap, and shaded indoor seating lounges will be available throughout the venue.',
+      'Step-free ramps, golf-cart transfers from the gate to the mandap and pavilion, and shaded indoor seating lounges will be available throughout the venue.',
     travelTips: [
       {
         title: 'By Air',
@@ -379,6 +267,13 @@ export const weddingConfig = {
      */
     endpointUrl: '',
     maxGuests: 8,
+    mealOptions: [
+      'Pure Vegetarian',
+      'Jain (No Onion/Garlic)',
+      'Maharashtrian Traditional',
+      'Kids-Friendly Options',
+      'Vegan / Dairy-Free',
+    ],
   },
 
   initialWishes: [
@@ -407,6 +302,42 @@ export const weddingConfig = {
       date: 'Dec 2026',
     },
   ] as GuestWish[],
+
+  initialSongRequests: [
+    {
+      id: 'song-1',
+      song: 'Kesariya',
+      artist: 'Arijit Singh',
+      requestedBy: 'Team Bride',
+      dedication: 'For the couple’s spotlight dance!',
+      date: 'Dec 2026',
+    },
+    {
+      id: 'song-2',
+      song: 'Zingaat',
+      artist: 'Ajay-Atul',
+      requestedBy: 'Cousins Squad',
+      dedication: 'Guaranteed to bring everyone to the floor.',
+      date: 'Dec 2026',
+    },
+  ] as SongRequest[],
+
+  initialCoupleNotes: [
+    {
+      id: 'note-1',
+      author: 'Uncle & Aunt Joshi',
+      category: 'Advice',
+      message: 'Always keep a weekly evening free for uninterrupted chai and long conversations together.',
+      date: 'Dec 2026',
+    },
+    {
+      id: 'note-2',
+      author: 'Rohan Kulkarni',
+      category: 'Wish',
+      message: 'May every year together feel even calmer, warmer, and brighter than your wedding weekend.',
+      date: 'Dec 2026',
+    },
+  ] as CoupleNote[],
 
   gallery: [
     {
@@ -464,13 +395,13 @@ export const weddingConfig = {
       id: 'faq-dress',
       question: 'What is the dress code for the celebrations?',
       answer:
-        'We have curated a soft, timeless palette inspired by champagne silk, ivory, antique gold, and muted botanical sage. Specific guidance and color swatches are listed under each ceremony card above—comfort and festive elegance come first!',
+        'We have curated a soft, timeless palette inspired by champagne silk, ivory, antique gold, and muted botanical sage. See the Dress Code & Palette Guide above for swatches, fabric notes, and footwear tips.',
     },
     {
       id: 'faq-arrival',
-      question: 'What time should guests arrive for the wedding ceremony?',
+      question: 'What time should guests arrive for the Vaidik Wedding Ceremony?',
       answer:
-        'For the wedding ceremony on Saturday, 27th March 2027, we warmly request guests to arrive by 10:30 AM to enjoy welcome refreshments and settle in comfortably before the auspicious Muhurat at 11:30 AM IST.',
+        'For the Vaidik Wedding Ceremony on Saturday, 27th March 2027, we warmly request guests to arrive by 10:30 AM to enjoy welcome refreshments and elder seating before the auspicious Muhurat at 11:30 AM IST.',
     },
     {
       id: 'faq-gifts',
@@ -482,19 +413,19 @@ export const weddingConfig = {
       id: 'faq-children',
       question: 'Are children and elderly family members comfortably accommodated?',
       answer:
-        'Absolutely! Our venue offers step-free pathways, shaded indoor lounges, golf-cart transfers from valet drop-off, and gentle kids-friendly menu options. Please mention any specific accessibility or dietary notes in your RSVP.',
+        'Absolutely! Our venue offers step-free pathways, shaded indoor lounges, golf-cart transfers from valet drop-off, reserved front seating at the mandap, and kids-friendly meal options. Share specific notes in your RSVP.',
     },
     {
       id: 'faq-photos',
       question: 'May we take photos during the ceremonies?',
       answer:
-        'We kindly ask for an unplugged few minutes during the sacred vows so everyone can stay fully present in the moment. For all other celebrations, please capture freely and share memories using #SiddheshWedsSakshi.',
+        'We kindly ask for an unplugged few minutes during the sacred Vedic vows so everyone can stay fully present in the moment. For all other celebrations, please capture freely and share memories using #SiddheshWedsSakshi.',
     },
     {
       id: 'faq-rsvp-change',
-      question: 'Can I update my RSVP or guest count later?',
+      question: 'Can I update my RSVP or event selections later?',
       answer:
-        'Yes, of course! Simply re-submit the RSVP form with your updated details or reach out directly to our family coordinators listed below before 28th February 2027.',
+        'Yes, of course! Simply re-submit the RSVP form with your updated details or reach out directly to our family coordinators before 28th February 2027.',
     },
   ] as FaqItem[],
 

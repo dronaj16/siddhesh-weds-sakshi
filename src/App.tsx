@@ -2,6 +2,7 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { InvitationStory } from './components/InvitationStory';
 import { EventsSchedule } from './components/EventsSchedule';
+import { GuestPromptsAndPalette } from './components/GuestPromptsAndPalette';
 import { VenueTravel } from './components/VenueTravel';
 import { RsvpWishes } from './components/RsvpWishes';
 import { GalleryFaq } from './components/GalleryFaq';
@@ -15,6 +16,7 @@ export default function App() {
         <Hero />
         <InvitationStory />
         <EventsSchedule />
+        <GuestPromptsAndPalette />
         <VenueTravel />
         <RsvpWishes />
         <GalleryFaq />

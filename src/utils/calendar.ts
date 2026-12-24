@@ -1,4 +1,4 @@
-import type { WeddingEvent } from '../data/weddingConfig';
+import type { TimelineEvent } from '../data/timeline';
 import { weddingConfig } from '../data/weddingConfig';
 
 function escapeIcsText(value: string): string {
@@ -90,13 +90,13 @@ export function getMainWeddingGoogleCalendarUrl(): string {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-export function downloadEventIcs(event: WeddingEvent): void {
+export function downloadEventIcs(event: TimelineEvent): void {
   const dtStartUtc = istToUtcIcs(event.isoDate, event.startTime);
   const dtEndUtc = istToUtcIcs(event.isoDate, event.endTime);
   const ics = buildIcsString({
     uid: `${event.id}-2027@siddheshwedssakshi.com`,
     summary: `${event.title} — Siddhesh & Sakshi`,
-    description: `${event.description} Dress code: ${event.dressCode}.`,
+    description: `${event.description} Dress code: ${event.dressCode}. ${event.guestGuidance}`,
     location: `${event.venueName}, ${event.venueArea}, ${event.address}`,
     dtStartUtc,
     dtEndUtc,
@@ -104,14 +104,14 @@ export function downloadEventIcs(event: WeddingEvent): void {
   triggerIcsDownload(`siddhesh-sakshi-${event.id}.ics`, ics);
 }
 
-export function getEventGoogleCalendarUrl(event: WeddingEvent): string {
+export function getEventGoogleCalendarUrl(event: TimelineEvent): string {
   const dtStartUtc = istToUtcIcs(event.isoDate, event.startTime);
   const dtEndUtc = istToUtcIcs(event.isoDate, event.endTime);
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: `${event.title} — Siddhesh & Sakshi`,
     dates: `${dtStartUtc}/${dtEndUtc}`,
-    details: `${event.description} Dress code: ${event.dressCode}.`,
+    details: `${event.description} Dress code: ${event.dressCode}. ${event.guestGuidance}`,
     location: `${event.venueName}, ${event.venueArea}, ${event.address}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;

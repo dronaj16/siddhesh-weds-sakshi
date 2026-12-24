@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { celebrationTimeline } from '../data/timeline';
 import { type GuestWish, weddingConfig } from '../data/weddingConfig';
 import { GoldDivider, LeafAccent } from './Ornaments';
 
@@ -19,7 +20,8 @@ interface RsvpFormState {
   guests: number;
   status: AttendingStatus;
   events: string[];
-  dietary: string;
+  mealPreferences: string[];
+  accessibilityNotes: string;
   wish: string;
 }
 
@@ -38,14 +40,23 @@ export const RsvpWishes: React.FC = () => {
     contact: '',
     guests: 2,
     status: 'Joyfully Attending',
-    events: weddingConfig.events.map((e) => e.id),
-    dietary: '',
+    events: celebrationTimeline.map((e) => e.id),
+    mealPreferences: ['Pure Vegetarian'],
+    accessibilityNotes: '',
     wish: '',
   });
   const [error, setError] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState<RsvpFormState | null>(null);
   const [wishes, setWishes] = useState<GuestWish[]>(weddingConfig.initialWishes);
+
+  // Standalone quick wish composer
+  const [quickWishOpen, setQuickWishOpen] = useState(false);
+  const [quickName, setQuickName] = useState('');
+  const [quickRelation, setQuickRelation] = useState('');
+  const [quickMessage, setQuickMessage] = useState('');
+  const [quickError, setQuickError] = useState('');
+  const [quickSent, setQuickSent] = useState(false);
 
   // Hydrate saved wishes and previous RSVP state
   useEffect(() => {
@@ -66,12 +77,33 @@ export const RsvpWishes: React.FC = () => {
     }
   }, []);
 
+  const persistNewWish = (newWish: GuestWish) => {
+    try {
+      const existingRaw = window.localStorage.getItem(STORAGE_WISHES_KEY);
+      const existing = existingRaw ? (JSON.parse(existingRaw) as GuestWish[]) : [];
+      const updatedCustom = [newWish, ...existing].slice(0, 15);
+      window.localStorage.setItem(STORAGE_WISHES_KEY, JSON.stringify(updatedCustom));
+      setWishes([...updatedCustom, ...weddingConfig.initialWishes]);
+    } catch {
+      setWishes((prev) => [newWish, ...prev]);
+    }
+  };
+
   const toggleEvent = (eventId: string) => {
     setForm((prev) => ({
       ...prev,
       events: prev.events.includes(eventId)
         ? prev.events.filter((id) => id !== eventId)
         : [...prev.events, eventId],
+    }));
+  };
+
+  const toggleMeal = (meal: string) => {
+    setForm((prev) => ({
+      ...prev,
+      mealPreferences: prev.mealPreferences.includes(meal)
+        ? prev.mealPreferences.filter((m) => m !== meal)
+        : [...prev.mealPreferences, meal],
     }));
   };
 
@@ -94,11 +126,11 @@ export const RsvpWishes: React.FC = () => {
 
     setSubmitting(true);
 
-    const payload = {
+    const payload: RsvpFormState & { submittedAt: string } = {
       ...form,
       fullName: form.fullName.trim(),
       contact: form.contact.trim(),
-      dietary: form.dietary.trim(),
+      accessibilityNotes: form.accessibilityNotes.trim(),
       wish: form.wish.trim(),
       submittedAt: new Date().toISOString(),
     };
@@ -116,9 +148,8 @@ export const RsvpWishes: React.FC = () => {
         }
       }
 
-      // Append blessing/wish to the live Wishes Wall when provided
       if (payload.wish) {
-        const newWish: GuestWish = {
+        persistNewWish({
           id: `wish-${Date.now()}`,
           name: payload.fullName,
           relation:
@@ -127,16 +158,7 @@ export const RsvpWishes: React.FC = () => {
               : 'Sending Blessings',
           message: payload.wish,
           date: new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
-        };
-        try {
-          const existingRaw = window.localStorage.getItem(STORAGE_WISHES_KEY);
-          const existing = existingRaw ? (JSON.parse(existingRaw) as GuestWish[]) : [];
-          const updatedCustom = [newWish, ...existing].slice(0, 12);
-          window.localStorage.setItem(STORAGE_WISHES_KEY, JSON.stringify(updatedCustom));
-          setWishes([...updatedCustom, ...weddingConfig.initialWishes]);
-        } catch {
-          setWishes((prev) => [newWish, ...prev]);
-        }
+        });
       }
 
       try {
@@ -157,8 +179,28 @@ export const RsvpWishes: React.FC = () => {
     }
   };
 
-  const handleEditAgain = () => {
-    setSubmittedRecord(null);
+  const handleQuickWishSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setQuickError('');
+    if (!quickName.trim() || !quickMessage.trim()) {
+      setQuickError('Please add both your name and a warm wish.');
+      return;
+    }
+    persistNewWish({
+      id: `wish-${Date.now()}`,
+      name: quickName.trim(),
+      relation: quickRelation.trim() || 'Dear Guest',
+      message: quickMessage.trim(),
+      date: new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+    });
+    setQuickName('');
+    setQuickRelation('');
+    setQuickMessage('');
+    setQuickSent(true);
+    window.setTimeout(() => {
+      setQuickSent(false);
+      setQuickWishOpen(false);
+    }, 1800);
   };
 
   return (
@@ -183,7 +225,7 @@ export const RsvpWishes: React.FC = () => {
           <GoldDivider className="mt-5" compact />
         </div>
 
-        {/* RSVP Form Container */}
+        {/* Event-Specific RSVP Form */}
         <div className="mx-auto mt-12 max-w-3xl">
           <div className="gold-double-frame rounded-3xl bg-[#FFFDF9] p-6 shadow-[0_26px_65px_-30px_rgba(44,38,33,0.18)] sm:p-10 md:p-12">
             <AnimatePresence mode="wait">
@@ -199,19 +241,37 @@ export const RsvpWishes: React.FC = () => {
                     <CheckCircle2 className="h-8 w-8" />
                   </span>
                   <h3 className="mt-5 font-serif text-3xl font-medium text-[#2C2621]">
-                    Thank You, <span className="italic text-[#5D6B52]">{submittedRecord.fullName}</span>
+                    Thank You,{' '}
+                    <span className="italic text-[#5D6B52]">{submittedRecord.fullName}</span>
                   </h3>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#6E6256]">
                     {submittedRecord.status === 'Joyfully Attending'
-                      ? `We are overjoyed to celebrate with you! We have noted ${submittedRecord.guests} ${
+                      ? `We are overjoyed to celebrate with you! Noted ${submittedRecord.guests} ${
                           submittedRecord.guests === 1 ? 'guest' : 'guests'
                         } for ${submittedRecord.events.length} selected ${
-                          submittedRecord.events.length === 1 ? 'event' : 'events'
+                          submittedRecord.events.length === 1 ? 'celebration' : 'celebrations'
                         }.`
                       : submittedRecord.status === 'Will Confirm Soon'
                         ? 'Thank you for letting us know! We will happily save space for you and look forward to your final confirmation.'
                         : 'You will be warmly missed on our wedding day. Thank you for sending your love and blessings from afar.'}
                   </p>
+
+                  {submittedRecord.status !== 'Regretfully Declining' &&
+                    submittedRecord.events.length > 0 && (
+                      <div className="mx-auto mt-5 flex max-w-md flex-wrap justify-center gap-2">
+                        {submittedRecord.events.map((evId) => {
+                          const match = celebrationTimeline.find((e) => e.id === evId);
+                          return (
+                            <span
+                              key={evId}
+                              className="rounded-full border border-[#5D6B52]/30 bg-[#E8ECE4]/70 px-3 py-1 text-[11px] font-medium text-[#4A5641]"
+                            >
+                              {match?.shortLabel ?? evId}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
 
                   {submittedRecord.wish && (
                     <div className="mx-auto mt-6 max-w-md rounded-2xl border border-[#B89658]/30 bg-[#FAF6F0] px-5 py-4 text-sm italic text-[#2C2621]">
@@ -234,7 +294,7 @@ export const RsvpWishes: React.FC = () => {
                   <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                     <button
                       type="button"
-                      onClick={handleEditAgain}
+                      onClick={() => setSubmittedRecord(null)}
                       className="rounded-full border border-[#B89658]/55 bg-[#FFFDF9] px-6 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#2C2621] transition-colors hover:bg-[#F5EFE6]"
                     >
                       Update RSVP Details
@@ -321,9 +381,10 @@ export const RsvpWishes: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Guest Count + Events Checkboxes (when attending or confirming soon) */}
+                  {/* Guest Count, Specific Events, Meal Preferences & Elder/Accessibility Notes */}
                   {form.status !== 'Regretfully Declining' && (
                     <div className="grid gap-6 rounded-2xl border border-[#E7DCCB] bg-[#FAF6F0]/65 p-5 sm:p-6">
+                      {/* Guest Count */}
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
                           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2C2621]">
@@ -363,12 +424,13 @@ export const RsvpWishes: React.FC = () => {
                         </div>
                       </div>
 
+                      {/* Specific Celebrations Attending */}
                       <div className="border-t border-[#E7DCCB] pt-5">
                         <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2C2621]">
-                          Events You Plan to Attend
+                          Specific Events Attending
                         </p>
                         <div className="grid gap-2.5 sm:grid-cols-2">
-                          {weddingConfig.events.map((ev) => {
+                          {celebrationTimeline.map((ev) => {
                             const checked = form.events.includes(ev.id);
                             return (
                               <label
@@ -388,7 +450,8 @@ export const RsvpWishes: React.FC = () => {
                                 <div className="leading-tight">
                                   <span className="font-medium text-[#2C2621]">{ev.title}</span>
                                   <span className="block text-[11px] text-[#6E6256]">
-                                    {ev.dateLabel.replace(/^[A-Za-z]+,\s*/, '')}
+                                    {ev.dateLabel.replace(/^[A-Za-z]+,\s*/, '')} ·{' '}
+                                    {ev.dayPartLabel}
                                   </span>
                                 </div>
                               </label>
@@ -397,19 +460,48 @@ export const RsvpWishes: React.FC = () => {
                         </div>
                       </div>
 
+                      {/* Meal / Dietary Preferences */}
+                      <div className="border-t border-[#E7DCCB] pt-5">
+                        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2C2621]">
+                          Meal &amp; Dietary Preferences
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {weddingConfig.rsvp.mealOptions.map((meal) => {
+                            const active = form.mealPreferences.includes(meal);
+                            return (
+                              <button
+                                key={meal}
+                                type="button"
+                                onClick={() => toggleMeal(meal)}
+                                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                                  active
+                                    ? 'border-[#5D6B52] bg-[#5D6B52] text-[#FFFDF9]'
+                                    : 'border-[#D8CBB6] bg-[#FFFDF9] text-[#6E6256] hover:border-[#B89658]'
+                                }`}
+                              >
+                                {meal}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Elder / Accessibility & Travel Notes */}
                       <div>
                         <label
-                          htmlFor="rsvp-dietary"
+                          htmlFor="rsvp-accessibility"
                           className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2C2621]"
                         >
-                          Dietary, Accessibility or Travel Notes
+                          Elder Seating, Accessibility or Travel Notes
                         </label>
                         <input
-                          id="rsvp-dietary"
+                          id="rsvp-accessibility"
                           type="text"
-                          value={form.dietary}
-                          onChange={(e) => setForm((prev) => ({ ...prev, dietary: e.target.value }))}
-                          placeholder="e.g., Jain meals, wheelchair access, arriving by evening train"
+                          value={form.accessibilityNotes}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, accessibilityNotes: e.target.value }))
+                          }
+                          placeholder="e.g., Front-row elder seating, wheelchair/golf-cart transfer, arrival time"
                           className="w-full rounded-xl border border-[#D8CBB6] bg-[#FFFDF9] px-4 py-2.5 text-sm text-[#2C2621] placeholder:text-[#9A8E80] focus:border-[#5D6B52] focus:outline-none"
                         />
                       </div>
@@ -457,21 +549,89 @@ export const RsvpWishes: React.FC = () => {
           </div>
         </div>
 
-        {/* Wishes Wall */}
+        {/* Guest Blessings & Wishes Wall */}
         <div id="wishes" className="mt-24 scroll-mt-24">
-          <div className="text-center">
-            <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
-              Guestbook &amp; Blessings
-            </p>
-            <h3 className="mt-2 font-serif text-3xl font-medium text-[#2C2621] sm:text-4xl">
-              Wishes <span className="italic text-[#5D6B52]">Wall</span>
-            </h3>
-            <p className="mt-2 text-sm text-[#6E6256]">
-              Warm words and blessings from the hearts we hold dearest.
-            </p>
+          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
+                Guestbook &amp; Blessings
+              </p>
+              <h3 className="mt-1 font-serif text-3xl font-medium text-[#2C2621] sm:text-4xl">
+                Wishes <span className="italic text-[#5D6B52]">Wall</span>
+              </h3>
+              <p className="mt-1.5 text-sm text-[#6E6256]">
+                Warm words and blessings from the hearts we hold dearest.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuickWishOpen((prev) => !prev)}
+              className="rounded-full border border-[#B89658]/55 bg-[#FFFDF9] px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#5D6B52] transition-colors hover:border-[#5D6B52] hover:bg-[#5D6B52] hover:text-[#FFFDF9]"
+            >
+              {quickWishOpen ? 'Close Composer' : '+ Leave a Blessing'}
+            </button>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Standalone Wish Composer */}
+          <AnimatePresence>
+            {quickWishOpen && (
+              <motion.form
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                onSubmit={handleQuickWishSubmit}
+                className="mt-6 overflow-hidden rounded-3xl border border-[#B89658]/40 bg-[#FFFDF9] p-6 shadow-[0_18px_40px_-24px_rgba(44,38,33,0.16)]"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={quickName}
+                    onChange={(e) => setQuickName(e.target.value)}
+                    placeholder="Your name *"
+                    className="w-full rounded-xl border border-[#D8CBB6] bg-[#FAF6F0]/75 px-4 py-2.5 text-sm text-[#2C2621] placeholder:text-[#9A8E80] focus:border-[#5D6B52] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={quickRelation}
+                    onChange={(e) => setQuickRelation(e.target.value)}
+                    placeholder="Family / Friend / Relation (optional)"
+                    className="w-full rounded-xl border border-[#D8CBB6] bg-[#FAF6F0]/75 px-4 py-2.5 text-sm text-[#2C2621] placeholder:text-[#9A8E80] focus:border-[#5D6B52] focus:outline-none"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={quickMessage}
+                  onChange={(e) => setQuickMessage(e.target.value)}
+                  placeholder="Write your blessing or warm wish for Siddhesh & Sakshi *"
+                  className="mt-3 w-full resize-none rounded-xl border border-[#D8CBB6] bg-[#FAF6F0]/75 px-4 py-2.5 text-sm text-[#2C2621] placeholder:text-[#9A8E80] focus:border-[#5D6B52] focus:outline-none"
+                />
+                {quickError && <p className="mt-2 text-xs font-medium text-[#7C3F35]">{quickError}</p>}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[11px] text-[#8D8072]">
+                    Your blessing appears instantly on the wall below.
+                  </span>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#5D6B52] px-5 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-[#FFFDF9] hover:bg-[#4A5641]"
+                  >
+                    {quickSent ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Posted!
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        Post Blessing
+                      </>
+                    )}
+                  </button>
+                </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
+
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {wishes.map((wish) => (
               <motion.article
                 key={wish.id}

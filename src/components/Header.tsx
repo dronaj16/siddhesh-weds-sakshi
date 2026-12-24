@@ -5,8 +5,9 @@ import { weddingConfig } from '../data/weddingConfig';
 
 const NAV_LINKS = [
   { label: 'Invitation', href: '#invitation' },
-  { label: 'Events', href: '#events' },
-  { label: 'Venue & Travel', href: '#venue' },
+  { label: 'Timeline', href: '#events' },
+  { label: 'Dress Code', href: '#style-guide' },
+  { label: 'Venue', href: '#venue' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Wishes', href: '#wishes' },
   { label: 'FAQ', href: '#faq' },

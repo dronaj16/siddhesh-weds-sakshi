@@ -312,6 +312,45 @@ export const VenueTravel: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* Family Coordinator Contacts Quick-Card */}
+        <div className="mt-10 rounded-3xl border border-[#B89658]/30 bg-[#FFFDF9] p-6 sm:p-7">
+          <div className="flex flex-col justify-between gap-2 border-b border-[#EFE6D8] pb-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#B89658]">
+                Concierge &amp; Directions Support
+              </p>
+              <h3 className="mt-1 font-serif text-2xl font-medium text-[#2C2621]">
+                Family Coordinators
+              </h3>
+            </div>
+            <p className="text-xs text-[#6E6256]">
+              Call anytime for arrival coordination or hotel block assistance.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            {weddingConfig.coordinators.map((coord) => (
+              <div
+                key={coord.name}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#E7DCCB] bg-[#FAF6F0]/75 px-4 py-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-serif text-lg font-medium text-[#2C2621]">
+                    {coord.name}
+                  </p>
+                  <p className="truncate text-[11px] text-[#6E6256]">{coord.role}</p>
+                </div>
+                <a
+                  href={`tel:${coord.phone}`}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#5D6B52]/35 bg-[#FFFDF9] px-3 py-1.5 text-[11px] font-medium text-[#5D6B52] transition-colors hover:bg-[#5D6B52] hover:text-[#FFFDF9]"
+                >
+                  <Phone className="h-3 w-3" />
+                  Call
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

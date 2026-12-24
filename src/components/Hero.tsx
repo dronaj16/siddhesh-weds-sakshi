@@ -7,6 +7,7 @@ import {
   getMainWeddingGoogleCalendarUrl,
 } from '../utils/calendar';
 import { BotanicalCorner, ChandelierMotif, GoldDivider } from './Ornaments';
+import { ShareActions } from './ShareActions';
 
 interface CountdownTime {
   days: number;
@@ -311,6 +312,16 @@ export const Hero: React.FC = () => {
                 )}
               </AnimatePresence>
             </div>
+          </motion.div>
+
+          {/* One-Tap WhatsApp & Copy-Link Share */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.8, duration: 0.6 }}
+            className="mt-5"
+          >
+            <ShareActions compact />
           </motion.div>
         </motion.div>
       </div>

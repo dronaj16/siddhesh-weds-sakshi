@@ -1,6 +1,7 @@
 import React from 'react';
 import { weddingConfig } from '../data/weddingConfig';
 import { BotanicalCorner, GoldDivider, MonogramSeal } from './Ornaments';
+import { ShareActions } from './ShareActions';
 
 export const Footer: React.FC = () => (
   <footer className="relative overflow-hidden border-t border-[#B89658]/30 bg-[#EFE6D8] py-16 text-center">
@@ -33,6 +34,8 @@ export const Footer: React.FC = () => (
 
       <GoldDivider className="my-7" compact />
 
+      <ShareActions className="mb-7" compact />
+
       <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-medium uppercase tracking-[0.22em] text-[#6E6256]">
         <a href="#top" className="hover:text-[#5D6B52]">
           Top
@@ -41,7 +44,10 @@ export const Footer: React.FC = () => (
           Invitation
         </a>
         <a href="#events" className="hover:text-[#5D6B52]">
-          Events
+          Timeline
+        </a>
+        <a href="#style-guide" className="hover:text-[#5D6B52]">
+          Dress Code
         </a>
         <a href="#venue" className="hover:text-[#5D6B52]">
           Venue
