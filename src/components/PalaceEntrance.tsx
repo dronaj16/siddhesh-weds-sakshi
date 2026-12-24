@@ -2,448 +2,568 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DoorOpen, Sparkles } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
-import { BotanicalCorner } from './Ornaments';
+import { BotanicalCorner, ChandelierMotif, MonogramSeal } from './Ornaments';
 
-type EntranceStage = 'gate' | 'balcony' | 'opening' | 'done';
+/**
+ * Deterministic 6-phase state machine matching the Wedding Entrance Animation Flow:
+ * doors_closed -> doors_opening -> balcony_reveal -> varmimala_exchange -> floral_reveal -> complete
+ */
+type EntrancePhase =
+  | 'doors_closed'
+  | 'doors_opening'
+  | 'balcony_reveal'
+  | 'varmimala_exchange'
+  | 'floral_reveal'
+  | 'complete';
 
 interface PalaceEntranceProps {
   /** Incrementing signal from the footer "Replay Entrance" button */
   replayToken: number;
 }
 
-const SESSION_SEEN_KEY = 'ss_palace_intro_seen_v1';
+const SESSION_SEEN_KEY = 'ss_palace_intro_seen_v2';
 
-interface LightParticle {
+interface PetalSpec {
   id: number;
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
+  left: string;
   size: number;
   color: string;
-  delay: number;
-  duration: number;
+  accent: string;
+  delay: string;
+  dur: string;
+  txStart: string;
+  txEnd: string;
+  rotStart: string;
+  rotEnd: string;
 }
 
 /**
- * Stylized editorial fine-art SVG balcony scene depicting Siddhesh (groom) & Sakshi (bride)
- * facing each other inside a carved champagne-and-gold palace jharokha gallery.
+ * Full-height ornate royal palace door panel rendered in champagne cream,
+ * warm ivory, antique gold inlays, botanical sage lotus crest, and brass knocker.
  */
-const BalconyVermilionScene: React.FC<{ illuminated: boolean; exchangeActive: boolean }> = ({
-  illuminated,
-  exchangeActive,
-}) => (
-  <div className="relative mx-auto w-full max-w-[440px]">
-    {/* Warm radial lantern aura behind the balcony arch */}
-    <div
-      className="pointer-events-none absolute inset-x-4 -top-4 -bottom-2 rounded-t-[200px] transition-all duration-[1100ms] ease-out"
-      style={{
-        opacity: illuminated ? 1 : 0.22,
-        transform: illuminated ? 'scale(1.04)' : 'scale(0.96)',
-        background:
-          'radial-gradient(ellipse 68% 65% at 50% 42%, rgba(244, 219, 156, 0.72) 0%, rgba(226, 182, 118, 0.32) 48%, rgba(245, 239, 230, 0) 80%)',
-      }}
-      aria-hidden="true"
-    />
-
-    <svg
-      viewBox="0 0 420 210"
-      className="relative z-10 h-auto w-full overflow-visible"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label="Palace balcony illustration showing Siddhesh and Sakshi exchanging vermilion"
-    >
-      <defs>
-        <linearGradient id="balconyBackdrop" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={illuminated ? '#FCEFD4' : '#E7DCCB'} />
-          <stop offset="65%" stopColor={illuminated ? '#F5E4C3' : '#DCD0BC'} />
-          <stop offset="100%" stopColor={illuminated ? '#EAD4AE' : '#CFC2AC'} />
-        </linearGradient>
-        <linearGradient id="palaceGold" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#9A7940" />
-          <stop offset="50%" stopColor="#D6BA7C" />
-          <stop offset="100%" stopColor="#B89658" />
-        </linearGradient>
-        <radialGradient id="sindoorGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#D64A3B" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#E68A5C" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#F5D796" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="jharokhaArchClip">
-          <path d="M56 172 V88 C56 38, 128 18, 210 18 C292 18, 364 38, 364 88 V172 Z" />
-        </clipPath>
-      </defs>
-
-      {/* Outer ornamental palace gallery arch frame */}
-      <path
-        d="M36 176 V82 C36 22, 122 4, 210 4 C298 4, 384 22, 384 82 V176 Z"
-        fill="#FAF6F0"
-        stroke="url(#palaceGold)"
-        strokeWidth="2"
-      />
-      <path
-        d="M46 174 V85 C46 31, 126 12, 210 12 C294 12, 374 31, 374 85 V174 Z"
-        fill="#FFFDF9"
-        stroke="#C9AC72"
-        strokeWidth="0.9"
-        strokeOpacity="0.7"
-      />
-
-      {/* Inner arched gallery interior */}
-      <g clipPath="url(#jharokhaArchClip)">
-        <rect
-          x="50"
-          y="14"
-          width="320"
-          height="164"
-          fill="url(#balconyBackdrop)"
-          style={{ transition: 'fill 900ms ease' }}
-        />
-
-        {/* Delicate interior scalloped arch tracery */}
-        <path
-          d="M72 172 V94 C72 52, 136 30, 210 30 C284 30, 348 52, 348 94 V172"
-          stroke="#B89658"
-          strokeWidth="0.8"
-          strokeOpacity="0.4"
-        />
-
-        {/* Hanging mini brass lanterns inside the balcony */}
-        {[112, 210, 308].map((lx, i) => (
-          <g key={lx}>
-            <line
-              x1={lx}
-              y1="18"
-              x2={lx}
-              y2={i === 1 ? '44' : '56'}
-              stroke="#B89658"
-              strokeWidth="0.9"
-            />
-            <circle
-              cx={lx}
-              cy={i === 1 ? 50 : 62}
-              r={illuminated ? 18 : 8}
-              fill="#F8DF9C"
-              opacity={illuminated ? 0.36 : 0.08}
-              style={{ transition: 'opacity 900ms ease, r 900ms ease' }}
-            />
-            <path
-              d={`M${lx - 4} ${i === 1 ? 47 : 59} H${lx + 4} L${lx + 6} ${i === 1 ? 55 : 67} H${lx - 6} Z`}
-              fill={illuminated ? '#FCE6A4' : '#DFD0B1'}
-              stroke="#B89658"
-              strokeWidth="0.8"
-            />
-          </g>
-        ))}
-
-        {/* Soft botanical sage draped corner vines inside the balcony */}
-        <path
-          d="M58 66 Q94 74 114 98"
-          stroke="#5D6B52"
-          strokeWidth="1.2"
-          strokeOpacity="0.48"
-        />
-        <path
-          d="M362 66 Q326 74 306 98"
-          stroke="#5D6B52"
-          strokeWidth="1.2"
-          strokeOpacity="0.48"
-        />
-        {[
-          { x: 74, y: 71, r: -18 },
-          { x: 92, y: 79, r: 24 },
-          { x: 106, y: 90, r: -12 },
-          { x: 346, y: 71, r: 18 },
-          { x: 328, y: 79, r: -24 },
-          { x: 314, y: 90, r: 12 },
-        ].map((l, idx) => (
-          <ellipse
-            key={idx}
-            cx={l.x}
-            cy={l.y}
-            rx="8"
-            ry="3.2"
-            transform={`rotate(${l.r} ${l.x} ${l.y})`}
-            fill="#5D6B52"
-            fillOpacity="0.34"
-          />
-        ))}
-
-        {/* Stylized Editorial Groom Figure — Siddhesh (facing right) */}
-        <g
-          style={{
-            transform: exchangeActive ? 'translateX(14px)' : 'translateX(0px)',
-            transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
-        >
-          {/* Sherwani & shoulder drape (shawl/stole in muted sage-gold) */}
-          <path
-            d="M148 176 L154 128 C156 118, 166 112, 176 112 C185 112, 193 118, 194 128 L198 176 Z"
-            fill="#FFFDF9"
-            stroke="#B89658"
-            strokeWidth="1.2"
-          />
-          {/* Gold sherwani placket & collar */}
-          <path d="M180 112 V174" stroke="#C9AC72" strokeWidth="1.2" />
-          {/* Heritage sage-olive stole draped gently */}
-          <path
-            d="M161 116 C172 134, 184 142, 193 148 L195 159 C180 152, 166 142, 155 128 Z"
-            fill="#5D6B52"
-            fillOpacity="0.72"
-            stroke="#B89658"
-            strokeWidth="0.6"
-          />
-          {/* Head */}
-          <circle cx="177" cy="96" r="11.5" fill="#E8D2BE" stroke="#9A7940" strokeWidth="0.8" />
-          {/* Classic royal safa (turban) in champagne & antique gold */}
-          <path
-            d="M164 95 C164 82, 175 76, 186 80 C191 82, 192 88, 189 92 C181 87, 171 89, 164 95 Z"
-            fill="#EFE6D8"
-            stroke="#B89658"
-            strokeWidth="1.1"
-          />
-          {/* Delicate kalgi ornament on safa */}
-          <path d="M184 82 L187 74 L189 82" stroke="#B89658" strokeWidth="1" fill="#F4DFAC" />
-          {/* Arm gracefully pivoting at shoulder to lift vermilion toward Sakshi's hairline */}
-          <g
-            style={{
-              transformOrigin: '186px 124px',
-              transform: exchangeActive ? 'rotate(-58deg)' : 'rotate(0deg)',
-              transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          >
-            <path
-              d="M186 124 Q202 126 218 122"
-              stroke="#FFFDF9"
-              strokeWidth="7"
-              strokeLinecap="round"
-            />
-            <path
-              d="M186 124 Q202 126 218 122"
-              stroke="#B89658"
-              strokeWidth="1.1"
-              strokeLinecap="round"
-            />
-            {/* Delicate hand touching pinch of sindoor */}
-            <circle cx="220" cy="121.5" r="3" fill="#E8D2BE" stroke="#9A7940" strokeWidth="0.6" />
-          </g>
-        </g>
-
-        {/* Stylized Editorial Bride Figure — Sakshi (facing left) */}
-        <g
-          style={{
-            transform: exchangeActive ? 'translateX(-14px)' : 'translateX(0px)',
-            transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
-        >
-          {/* Flowing bridal odhani / veil behind in champagne silk */}
-          <path
-            d="M244 86 C264 84, 276 102, 282 132 L288 176 H244 Z"
-            fill="#F5EFE6"
-            fillOpacity="0.92"
-            stroke="#C9AC72"
-            strokeWidth="0.95"
-          />
-          {/* Saree / bridal lehenga silhouette */}
-          <path
-            d="M224 176 L228 130 C230 120, 236 115, 245 115 C254 115, 262 121, 264 132 L272 176 Z"
-            fill="#FAF6F0"
-            stroke="#B89658"
-            strokeWidth="1.2"
-          />
-          {/* Subtle antique gold & muted vermilion zari border accent */}
-          <path
-            d="M229 144 C242 136, 254 128, 263 122"
-            stroke="#B89658"
-            strokeWidth="1.3"
-            strokeOpacity="0.85"
-          />
-          <path
-            d="M227 154 C242 146, 256 138, 266 133"
-            stroke="#B84A39"
-            strokeWidth="1"
-            strokeOpacity="0.55"
-          />
-          {/* Head */}
-          <circle cx="243" cy="99" r="11" fill="#E8D2BE" stroke="#9A7940" strokeWidth="0.8" />
-          {/* Graceful dark-espresso hair bun with ivory jasmine gajra */}
-          <path
-            d="M236 93 C240 85, 253 86, 255 98 C255 103, 252 106, 250 107 C250 99, 245 93, 236 93 Z"
-            fill="#3B302A"
-          />
-          <circle cx="256" cy="99" r="4.8" fill="#3B302A" />
-          <path
-            d="M253 94 C258 94, 260 101, 255 104"
-            stroke="#FFFDF9"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeDasharray="0.1 2.8"
-          />
-          {/* Delicate maang tikka gold drop on forehead */}
-          <circle cx="235" cy="92" r="1.4" fill="#C9AC72" />
-          {/* Subtle vermilion bindi / sindoor highlight on Sakshi's hairline */}
-          <circle
-            cx="236"
-            cy="91.5"
-            r={exchangeActive ? 2.4 : 0.8}
-            fill="#C0392B"
-            opacity={exchangeActive ? 0.96 : 0.4}
-            style={{ transition: 'r 700ms ease 500ms, opacity 700ms ease 500ms' }}
-          />
-        </g>
-
-        {/* Luminous Vermilion & Antique Gold Exchange Aura */}
-        <g
-          style={{
-            opacity: exchangeActive ? 1 : 0,
-            transform: exchangeActive ? 'scale(1)' : 'scale(0.4)',
-            transformOrigin: '220px 92px',
-            transition: 'opacity 750ms ease 420ms, transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 420ms',
-          }}
-        >
-          <circle cx="220" cy="92" r="24" fill="url(#sindoorGlow)" />
-          <circle cx="220" cy="92" r="3" fill="#C84534" opacity="0.9" />
-          <circle cx="220" cy="92" r="6" stroke="#F4DFAC" strokeWidth="0.9" opacity="0.85" />
-        </g>
-
-        {/* Carved Balcony Floor Strip */}
-        <rect x="46" y="170" width="328" height="6" fill="#DFD0B1" />
-      </g>
-
-      {/* Ornate Jharokha Balcony Balustrade / Railing */}
-      <rect
-        x="30"
-        y="168"
-        width="360"
-        height="34"
-        rx="4"
-        fill="#FAF6F0"
-        stroke="url(#palaceGold)"
-        strokeWidth="1.6"
-      />
-      <rect x="30" y="168" width="360" height="6" fill="#EFE6D8" stroke="#B89658" strokeWidth="0.9" />
-      <rect x="30" y="196" width="360" height="6" fill="#EFE6D8" stroke="#B89658" strokeWidth="0.9" />
-
-      {/* Delicate Balustrade Arch Cutouts */}
-      {Array.from({ length: 13 }).map((_, idx) => {
-        const bx = 46 + idx * 27;
-        return (
-          <path
-            key={bx}
-            d={`M${bx} 195 V182 C${bx} 176, ${bx + 14} 176, ${bx + 14} 182 V195 Z`}
-            fill="#EFE6D8"
-            stroke="#C9AC72"
-            strokeWidth="0.8"
-          />
-        );
-      })}
-    </svg>
-  </div>
-);
-
-/**
- * Reusable carved Palace Door leaf (left or right) rendered with antique gold trim,
- * arched recessed moldings, floral lotus medallion, and brass ring handle.
- */
-const PalaceDoorLeaf: React.FC<{ side: 'left' | 'right' }> = ({ side }) => {
+const RoyalDoorPanel: React.FC<{ side: 'left' | 'right' }> = ({ side }) => {
   const isLeft = side === 'left';
   return (
     <div
-      className={`relative h-full w-full overflow-hidden border-y border-[#B89658]/65 bg-gradient-to-b from-[#F9F4EB] via-[#F0E6D6] to-[#E5D7BF] shadow-[inset_0_0_40px_rgba(154,121,64,0.14)] ${
+      className={`relative h-full w-full overflow-hidden bg-gradient-to-b from-[#FAF5EC] via-[#EFE5D4] to-[#E2D2B8] shadow-[inset_0_0_70px_rgba(148,116,58,0.16)] ${
         isLeft
-          ? 'border-l-2 border-r border-r-[#B89658]/70'
-          : 'border-r-2 border-l border-l-[#B89658]/70'
+          ? 'border-r border-[#B89658]/80'
+          : 'border-l border-[#B89658]/80'
       }`}
     >
-      {/* Subtle vertical wood/lacquer panel grain */}
+      {/* Subtle vertical fluted silk/panel grain */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-30"
+        className="pointer-events-none absolute inset-0 opacity-35"
         style={{
           backgroundImage:
-            'repeating-linear-gradient(90deg, rgba(184,150,88,0.08) 0px, rgba(184,150,88,0.08) 1px, transparent 1px, transparent 22px)',
+            'repeating-linear-gradient(90deg, rgba(184,150,88,0.09) 0px, rgba(184,150,88,0.09) 1px, transparent 1px, transparent 34px)',
         }}
         aria-hidden="true"
       />
 
-      {/* Outer gold inlay frame */}
-      <div className="pointer-events-none absolute inset-3 sm:inset-4 border border-[#B89658]/55 rounded-[2px]">
-        {/* Inner double hairline */}
-        <div className="absolute inset-1.5 border border-[#C9AC72]/40 flex flex-col justify-between p-3 sm:p-5">
-          {/* Top arched recessed panel */}
-          <div className="relative h-[44%] w-full rounded-t-[90px] border border-[#B89658]/50 bg-[#FFFDF9]/55 shadow-[inset_0_4px_18px_rgba(154,121,64,0.12)]">
-            <div className="absolute inset-2 rounded-t-[82px] border border-[#C9AC72]/35 flex items-center justify-center">
-              {/* Ornate sage & gold lotus diamond */}
-              <svg viewBox="0 0 60 60" className="h-10 w-10 sm:h-12 sm:w-12 opacity-75" fill="none">
-                <circle cx="30" cy="30" r="24" stroke="#B89658" strokeWidth="0.9" />
+      {/* Outer antique gold palace molding */}
+      <div className="pointer-events-none absolute inset-3 sm:inset-6 md:inset-8 border border-[#B89658]/60">
+        <div className="absolute inset-1.5 sm:inset-2.5 flex flex-col justify-between gap-4 border border-[#C9AC72]/45 p-3 sm:p-6">
+          {/* Upper carved arched panel */}
+          <div className="relative h-[48%] w-full rounded-t-[180px] border border-[#B89658]/55 bg-[#FFFDF9]/52 shadow-[inset_0_6px_28px_rgba(154,121,64,0.12)]">
+            <div className="absolute inset-2 sm:inset-3 flex items-center justify-center rounded-t-[170px] border border-[#C9AC72]/40">
+              <svg viewBox="0 0 96 96" className="h-14 w-14 opacity-80 sm:h-20 sm:w-20" fill="none">
+                <circle cx="48" cy="48" r="38" stroke="#B89658" strokeWidth="1" />
+                <circle cx="48" cy="48" r="28" stroke="#C9AC72" strokeWidth="0.7" strokeDasharray="3 3" />
                 <path
-                  d="M30 10 L40 30 L30 50 L20 30 Z"
+                  d="M48 16 L62 48 L48 80 L34 48 Z"
                   stroke="#5D6B52"
-                  strokeWidth="0.9"
+                  strokeWidth="1"
                   fill="#5D6B52"
                   fillOpacity="0.14"
                 />
-                <circle cx="30" cy="30" r="4" fill="#C9AC72" />
+                <path
+                  d="M16 48 L48 34 L80 48 L48 62 Z"
+                  stroke="#B89658"
+                  strokeWidth="0.9"
+                  fill="#C9AC72"
+                  fillOpacity="0.12"
+                />
+                <circle cx="48" cy="48" r="5" fill="#B89658" />
               </svg>
             </div>
           </div>
 
-          {/* Lower geometric recessed panel */}
-          <div className="relative h-[44%] w-full border border-[#B89658]/50 bg-[#FFFDF9]/45 shadow-[inset_0_4px_18px_rgba(154,121,64,0.12)]">
-            <div className="absolute inset-2 border border-[#C9AC72]/35 flex items-center justify-center">
-              <div className="h-8 w-8 sm:h-11 sm:w-11 rotate-45 border border-[#B89658]/55 bg-[#EFE6D8]/70 flex items-center justify-center">
-                <div className="h-3 w-3 rounded-full border border-[#5D6B52]/55 bg-[#5D6B52]/20" />
+          {/* Lower carved geometric medallion panel */}
+          <div className="relative h-[44%] w-full border border-[#B89658]/55 bg-[#FFFDF9]/42 shadow-[inset_0_6px_24px_rgba(154,121,64,0.12)]">
+            <div className="absolute inset-2 sm:inset-3 flex items-center justify-center border border-[#C9AC72]/40">
+              <div className="flex h-12 w-12 rotate-45 items-center justify-center border border-[#B89658]/60 bg-[#EFE6D8]/75 sm:h-16 sm:w-16">
+                <div className="h-5 w-5 rounded-full border border-[#5D6B52]/55 bg-[#5D6B52]/18 sm:h-6 sm:w-6" />
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Ornate Antique Brass Ring Knocker positioned near center seam */}
+      {/* Ornate Antique Brass Ring Knocker aligned near center seam */}
       <div
         className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
-          isLeft ? 'right-4 sm:right-7' : 'left-4 sm:left-7'
+          isLeft ? 'right-4 sm:right-8 md:right-12' : 'left-4 sm:left-8 md:left-12'
         }`}
         aria-hidden="true"
       >
         <div className="relative flex flex-col items-center">
-          <span className="flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-[#9A7940] bg-gradient-to-br from-[#E7CE93] via-[#C9AC72] to-[#9A7940] shadow-[0_6px_16px_rgba(44,38,33,0.28)]">
-            <span className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-[#FAF6F0]/85 border border-[#9A7940]" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#96763F] bg-gradient-to-br from-[#F0DAB0] via-[#C9AC72] to-[#96763F] shadow-[0_8px_18px_rgba(44,38,33,0.3)] sm:h-11 sm:w-11">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#96763F] bg-[#FAF6F0]/90 sm:h-3.5 sm:w-3.5" />
           </span>
-          <span className="-mt-2.5 h-8 w-8 sm:h-10 sm:w-10 rounded-full border-[3px] border-[#B89658] shadow-[0_6px_12px_rgba(44,38,33,0.2)]" />
+          <span className="-mt-3 h-10 w-10 rounded-full border-[3px] border-[#B89658] shadow-[0_6px_14px_rgba(44,38,33,0.22)] sm:h-12 sm:w-12" />
         </div>
       </div>
     </div>
   );
 };
 
+/**
+ * Full-screen Grand Palace Balcony & Couple Scene (z-index: 10), revealed as the doors part.
+ * Includes the illuminated jharokha gallery, Siddhesh & Sakshi standing together,
+ * animated vermilion glow, and the floating Varmimala (garland) layer (z-index: 20).
+ */
+const BalconyAndCoupleScene: React.FC<{
+  exchangeActive: boolean;
+}> = ({ exchangeActive }) => (
+  <div className="balcony-scene-layer flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5E8CE] via-[#F5EFE6] to-[#E8DAC2]">
+    {/* Soft chandelier halo */}
+    <div
+      className="pointer-events-none absolute inset-0"
+      style={{
+        background:
+          'radial-gradient(ellipse 68% 60% at 50% 34%, rgba(255, 250, 232, 0.92) 0%, rgba(239, 214, 158, 0.42) 45%, rgba(245, 239, 230, 0) 80%)',
+      }}
+      aria-hidden="true"
+    />
+
+    {/* Botanical corner framing */}
+    <div className="pointer-events-none absolute -top-2 -left-2 w-40 opacity-75 sm:w-56 md:w-72">
+      <BotanicalCorner />
+    </div>
+    <div className="pointer-events-none absolute -top-2 -right-2 w-40 opacity-75 sm:w-56 md:w-72">
+      <BotanicalCorner flipX />
+    </div>
+
+    {/* Chandelier hanging above the balcony */}
+    <div className="pointer-events-none absolute top-0 left-1/2 w-52 -translate-x-1/2 opacity-90 sm:w-72">
+      <ChandelierMotif />
+    </div>
+
+    {/* Upper Palace Gallery & Couple Composition */}
+    <div className="relative z-10 flex w-full max-w-2xl flex-col items-center px-4 pt-20 sm:pt-24">
+      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.34em] text-[#96763F] sm:text-xs">
+        {weddingConfig.couple.groomFull} &amp; {weddingConfig.couple.brideFull}
+      </p>
+
+      <div className="relative w-full max-w-[520px]">
+        <svg
+          viewBox="0 0 460 270"
+          className="h-auto w-full overflow-visible drop-shadow-[0_24px_44px_rgba(44,38,33,0.16)]"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="Palace balcony with Siddhesh and Sakshi exchanging vermilion and varmimala garlands"
+        >
+          <defs>
+            <linearGradient id="balconyInnerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFF5DF" />
+              <stop offset="55%" stopColor="#F5E5C4" />
+              <stop offset="100%" stopColor="#E9D3AD" />
+            </linearGradient>
+            <linearGradient id="goldFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#96763F" />
+              <stop offset="50%" stopColor="#DAC083" />
+              <stop offset="100%" stopColor="#B89658" />
+            </linearGradient>
+            <radialGradient id="vermilionAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#D14635" stopOpacity="0.92" />
+              <stop offset="48%" stopColor="#E89A64" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#F5DFAB" stopOpacity="0" />
+            </radialGradient>
+            <clipPath id="balconyGalleryClip">
+              <path d="M52 224 V108 C52 44, 134 18, 230 18 C326 18, 408 44, 408 108 V224 Z" />
+            </clipPath>
+          </defs>
+
+          {/* Outer Palace Jharokha Arch */}
+          <path
+            d="M30 228 V100 C30 24, 128 2, 230 2 C332 2, 430 24, 430 100 V228 Z"
+            fill="#FAF6F0"
+            stroke="url(#goldFrameGrad)"
+            strokeWidth="2.4"
+          />
+          <path
+            d="M42 226 V104 C42 35, 132 12, 230 12 C328 12, 418 35, 418 104 V226 Z"
+            fill="#FFFDF9"
+            stroke="#C9AC72"
+            strokeWidth="1"
+          />
+
+          <g clipPath="url(#balconyGalleryClip)">
+            <rect x="46" y="14" width="368" height="214" fill="url(#balconyInnerGrad)" />
+
+            {/* Scalloped inner gallery arch */}
+            <path
+              d="M72 224 V114 C72 60, 142 34, 230 34 C318 34, 388 60, 388 114 V224"
+              stroke="#B89658"
+              strokeWidth="0.9"
+              strokeOpacity="0.42"
+            />
+
+            {/* Hanging warm palace lanterns */}
+            {[114, 230, 346].map((lx, i) => (
+              <g key={lx}>
+                <line
+                  x1={lx}
+                  y1="18"
+                  x2={lx}
+                  y2={i === 1 ? '48' : '64'}
+                  stroke="#B89658"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx={lx}
+                  cy={i === 1 ? 56 : 72}
+                  r={exchangeActive ? 24 : 16}
+                  fill="#FBE2A2"
+                  opacity={exchangeActive ? 0.42 : 0.28}
+                  style={{ transition: 'opacity 700ms ease, r 700ms ease' }}
+                />
+                <path
+                  d={`M${lx - 5} ${i === 1 ? 52 : 68} H${lx + 5} L${lx + 7} ${i === 1 ? 62 : 78} H${lx - 7} Z`}
+                  fill="#FCE7A8"
+                  stroke="#96763F"
+                  strokeWidth="0.9"
+                />
+              </g>
+            ))}
+
+            {/* Botanical sage foliage garlands draped inside gallery corners */}
+            <path d="M56 76 Q100 84 128 116" stroke="#5D6B52" strokeWidth="1.3" strokeOpacity="0.52" />
+            <path d="M404 76 Q360 84 332 116" stroke="#5D6B52" strokeWidth="1.3" strokeOpacity="0.52" />
+            {[
+              { x: 74, y: 81, r: -18 },
+              { x: 96, y: 92, r: 22 },
+              { x: 116, y: 106, r: -14 },
+              { x: 386, y: 81, r: 18 },
+              { x: 364, y: 92, r: -22 },
+              { x: 344, y: 106, r: 14 },
+            ].map((leaf, i) => (
+              <ellipse
+                key={i}
+                cx={leaf.x}
+                cy={leaf.y}
+                rx="10"
+                ry="3.8"
+                transform={`rotate(${leaf.r} ${leaf.x} ${leaf.y})`}
+                fill="#5D6B52"
+                fillOpacity="0.34"
+              />
+            ))}
+
+            {/* Groom Figure — Siddhesh (left, facing Sakshi) */}
+            <g
+              style={{
+                transform: exchangeActive ? 'translateX(14px)' : 'translateX(0px)',
+                transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              {/* Ivory sherwani */}
+              <path
+                d="M156 226 L163 160 C166 146, 178 139, 192 139 C205 139, 215 147, 216 161 L220 226 Z"
+                fill="#FFFDF9"
+                stroke="#B89658"
+                strokeWidth="1.3"
+              />
+              <path d="M196 140 V224" stroke="#C9AC72" strokeWidth="1.3" />
+              {/* Sage-olive stole with gold trim */}
+              <path
+                d="M172 144 C186 166, 200 176, 214 185 L217 199 C198 189, 178 175, 165 158 Z"
+                fill="#5D6B52"
+                fillOpacity="0.78"
+                stroke="#B89658"
+                strokeWidth="0.7"
+              />
+              {/* Head */}
+              <circle cx="192" cy="118" r="14" fill="#E9D3BE" stroke="#96763F" strokeWidth="0.9" />
+              {/* Champagne royal safa */}
+              <path
+                d="M176 116 C176 100, 190 92, 203 97 C210 100, 211 107, 207 112 C197 106, 184 109, 176 116 Z"
+                fill="#EFE6D8"
+                stroke="#B89658"
+                strokeWidth="1.2"
+              />
+              <path d="M201 99 L205 88 L208 99" stroke="#B89658" strokeWidth="1.1" fill="#F4DFAC" />
+              {/* Cross-browser shoulder-pivoting arm applying vermilion */}
+              <g
+                style={{
+                  transformOrigin: '204px 154px',
+                  transform: exchangeActive ? 'rotate(-62deg)' : 'rotate(0deg)',
+                  transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              >
+                <path d="M204 154 Q224 156 244 150" stroke="#FFFDF9" strokeWidth="8.5" strokeLinecap="round" />
+                <path d="M204 154 Q224 156 244 150" stroke="#B89658" strokeWidth="1.2" strokeLinecap="round" />
+                <circle cx="246" cy="149.5" r="3.6" fill="#E9D3BE" stroke="#96763F" strokeWidth="0.65" />
+              </g>
+            </g>
+
+            {/* Bride Figure — Sakshi (right, facing Siddhesh) */}
+            <g
+              style={{
+                transform: exchangeActive ? 'translateX(-14px)' : 'translateX(0px)',
+                transition: 'transform 1050ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              {/* Flowing champagne silk odhani / veil */}
+              <path
+                d="M270 104 C295 102, 312 126, 320 166 L328 226 H270 Z"
+                fill="#F5EFE6"
+                fillOpacity="0.94"
+                stroke="#C9AC72"
+                strokeWidth="1.1"
+              />
+              {/* Bridal saree / lehenga silhouette */}
+              <path
+                d="M248 226 L254 162 C256 149, 264 142, 276 142 C288 142, 297 150, 300 164 L310 226 Z"
+                fill="#FAF6F0"
+                stroke="#B89658"
+                strokeWidth="1.3"
+              />
+              <path d="M254 178 C272 167, 287 158, 298 151" stroke="#B89658" strokeWidth="1.5" />
+              <path d="M252 192 C271 180, 288 171, 302 164" stroke="#B84A39" strokeWidth="1.1" strokeOpacity="0.58" />
+              {/* Head */}
+              <circle cx="272" cy="121" r="13.5" fill="#E9D3BE" stroke="#96763F" strokeWidth="0.9" />
+              {/* Hair bun & jasmine gajra */}
+              <path
+                d="M263 114 C268 103, 284 104, 287 119 C287 125, 284 129, 281 130 C280 120, 275 113, 263 114 Z"
+                fill="#3B302A"
+              />
+              <circle cx="288" cy="121" r="5.6" fill="#3B302A" />
+              <path
+                d="M285 114 C291 114, 293 123, 287 127"
+                stroke="#FFFDF9"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeDasharray="0.1 3.2"
+              />
+              {/* Maang tikka & luminous vermilion sindoor */}
+              <circle cx="262" cy="112" r="1.6" fill="#C9AC72" />
+              <circle
+                cx="263"
+                cy="111.5"
+                r={exchangeActive ? 3 : 0.9}
+                fill="#C84534"
+                opacity={exchangeActive ? 0.98 : 0.45}
+                style={{ transition: 'r 700ms ease 550ms, opacity 700ms ease 550ms' }}
+              />
+            </g>
+
+            {/* Vermilion glow bloom at Sakshi's hairline */}
+            <g
+              style={{
+                opacity: exchangeActive ? 1 : 0,
+                transform: exchangeActive ? 'scale(1)' : 'scale(0.35)',
+                transformOrigin: '246px 111px',
+                transition: 'opacity 700ms ease 450ms, transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 450ms',
+              }}
+            >
+              <circle cx="246" cy="111" r="28" fill="url(#vermilionAura)" />
+              <circle cx="246" cy="111" r="3.4" fill="#C84534" />
+              <circle cx="246" cy="111" r="7" stroke="#F4DFAC" strokeWidth="1" opacity="0.88" />
+            </g>
+
+            {/* Floor trim */}
+            <rect x="44" y="220" width="372" height="8" fill="#DFD0B1" />
+          </g>
+
+          {/* Ornate Jharokha Balcony Balustrade */}
+          <rect
+            x="24"
+            y="218"
+            width="412"
+            height="42"
+            rx="4"
+            fill="#FAF6F0"
+            stroke="url(#goldFrameGrad)"
+            strokeWidth="2"
+          />
+          <rect x="24" y="218" width="412" height="8" fill="#EFE6D8" stroke="#B89658" strokeWidth="1" />
+          <rect x="24" y="252" width="412" height="8" fill="#EFE6D8" stroke="#B89658" strokeWidth="1" />
+          {Array.from({ length: 14 }).map((_, idx) => {
+            const bx = 42 + idx * 27.5;
+            return (
+              <path
+                key={bx}
+                d={`M${bx} 251 V236 C${bx} 229, ${bx + 14} 229, ${bx + 14} 236 V251 Z`}
+                fill="#EFE6D8"
+                stroke="#C9AC72"
+                strokeWidth="0.9"
+              />
+            );
+          })}
+        </svg>
+
+        {/* Z-INDEX 20: Varmimala (Garland) Exchange Arc Layer */}
+        <div
+          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+          style={{ paddingTop: '6%' }}
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 180 120"
+            className="varmimala-garland h-24 w-36 drop-shadow-[0_10px_20px_rgba(184,74,57,0.22)] sm:h-28 sm:w-44"
+            fill="none"
+          >
+            {/* Garland draped floral cord */}
+            <path
+              d="M36 22 C44 82, 74 102, 90 102 C106 102, 136 82, 144 22"
+              stroke="#B89658"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            {/* Alternating jasmine ivory, antique gold, muted sage leaves & rose-vermilion blossoms */}
+            {[
+              { x: 39, y: 34, c: '#FFFDF9', r: 6.5 },
+              { x: 46, y: 50, c: '#D8B978', r: 6 },
+              { x: 55, y: 66, c: '#C84534', r: 6.2 },
+              { x: 66, y: 80, c: '#FFFDF9', r: 6.5 },
+              { x: 78, y: 92, c: '#D8B978', r: 6 },
+              { x: 90, y: 96, c: '#C84534', r: 7.5 },
+              { x: 102, y: 92, c: '#D8B978', r: 6 },
+              { x: 114, y: 80, c: '#FFFDF9', r: 6.5 },
+              { x: 125, y: 66, c: '#C84534', r: 6.2 },
+              { x: 134, y: 50, c: '#D8B978', r: 6 },
+              { x: 141, y: 34, c: '#FFFDF9', r: 6.5 },
+            ].map((b, i) => (
+              <g key={i}>
+                <circle cx={b.x} cy={b.y} r={b.r} fill={b.c} stroke="#B89658" strokeWidth="0.9" />
+                <circle cx={b.x} cy={b.y} r={b.r * 0.34} fill="#F8E7BA" opacity="0.8" />
+              </g>
+            ))}
+            {/* Small botanical sage leaves nestled along the garland */}
+            <ellipse cx="48" cy="42" rx="6" ry="2.6" transform="rotate(35 48 42)" fill="#5D6B52" fillOpacity="0.7" />
+            <ellipse cx="132" cy="42" rx="6" ry="2.6" transform="rotate(-35 132 42)" fill="#5D6B52" fillOpacity="0.7" />
+          </svg>
+        </div>
+      </div>
+
+      {/* Refined Phase Caption */}
+      <div className="mt-5 min-h-[3.2rem] text-center">
+        <AnimatePresence mode="wait">
+          {exchangeActive ? (
+            <motion.div
+              key="varmimala-caption"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.45 }}
+            >
+              <p className="inline-flex items-center gap-2 font-serif text-lg italic text-[#5D6B52] sm:text-2xl">
+                <Sparkles className="h-4 w-4 text-[#C84534]" aria-hidden="true" />
+                Vermilion &amp; Varmimala — Two Souls United
+                <Sparkles className="h-4 w-4 text-[#B89658]" aria-hidden="true" />
+              </p>
+              <p
+                className="mt-1 text-xs text-[#96763F]"
+                style={{ fontFamily: 'var(--font-devanagari)' }}
+              >
+                शुभ विवाह · {weddingConfig.date.marathiDate}
+              </p>
+            </motion.div>
+          ) : (
+            <motion.p
+              key="balcony-caption"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.4 }}
+              className="font-serif text-lg italic text-[#6E6256] sm:text-xl"
+            >
+              Welcome to the palace celebration of{' '}
+              <span className="text-[#5D6B52]">Siddhesh &amp; Sakshi</span>
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  </div>
+);
+
+/**
+ * Lush overlapping flower petal cascade (z-index: 40) that sweeps over the balcony
+ * and clears seamlessly into the main wedding homepage.
+ */
+const FloralOverlapCurtain: React.FC<{ petals: PetalSpec[] }> = ({ petals }) => (
+  <div className="floral-curtain-layer" aria-hidden="true">
+    {/* Soft champagne & rose blush wash that smoothly clears via opacity */}
+    <div
+      className="pointer-events-none absolute inset-0"
+      style={{
+        background:
+          'radial-gradient(circle at 50% 45%, rgba(255, 253, 249, 0.72) 0%, rgba(245, 233, 212, 0.56) 52%, rgba(232, 218, 194, 0.25) 100%)',
+      }}
+    />
+
+    {petals.map((p) => (
+      <svg
+        key={p.id}
+        viewBox="0 0 36 44"
+        className="petal-drop"
+        style={
+          {
+            left: p.left,
+            width: `${p.size}px`,
+            height: `${p.size * 1.2}px`,
+            '--delay': p.delay,
+            '--dur': p.dur,
+            '--tx-start': p.txStart,
+            '--tx-end': p.txEnd,
+            '--rot-start': p.rotStart,
+            '--rot-end': p.rotEnd,
+          } as React.CSSProperties
+        }
+        fill="none"
+      >
+        <path
+          d="M18 2 C30 8, 35 22, 28 34 C23 41, 13 41, 8 34 C1 22, 6 8, 18 2 Z"
+          fill={p.color}
+          stroke={p.accent}
+          strokeWidth="0.9"
+        />
+        <path d="M18 6 C17 18, 17 28, 18 37" stroke={p.accent} strokeWidth="0.6" strokeOpacity="0.45" />
+      </svg>
+    ))}
+  </div>
+);
+
 export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) => {
-  const [stage, setStage] = useState<EntranceStage>(() => {
-    if (typeof window === 'undefined') return 'done';
+  const [phase, setPhase] = useState<EntrancePhase>(() => {
+    if (typeof window === 'undefined') return 'complete';
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.has('intro') || params.has('replay')) {
         window.sessionStorage.removeItem(SESSION_SEEN_KEY);
-        return 'gate';
+        return 'doors_closed';
       }
-      return window.sessionStorage.getItem(SESSION_SEEN_KEY) ? 'done' : 'gate';
+      return window.sessionStorage.getItem(SESSION_SEEN_KEY) ? 'complete' : 'doors_closed';
     } catch {
-      return 'gate';
+      return 'doors_closed';
     }
   });
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const timersRef = useRef<number[]>([]);
+  const doorTransitionedRef = useRef(false);
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
   };
 
-  // Clear pending timers only on component unmount (never on stage transitions!)
+  // Clear pending timers only on unmount (never mid-choreography!)
   useEffect(() => {
-    return () => {
-      clearTimers();
-    };
+    return () => clearTimers();
   }, []);
 
   useEffect(() => {
@@ -455,24 +575,25 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Replay trigger from footer button
+  // Footer "Replay Entrance" button trigger
   useEffect(() => {
     if (replayToken === 0) return;
     clearTimers();
+    doorTransitionedRef.current = false;
     try {
       window.sessionStorage.removeItem(SESSION_SEEN_KEY);
     } catch {
-      // Ignore storage restrictions
+      // Ignore storage errors
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
-    setStage('gate');
+    setPhase('doors_closed');
   }, [replayToken]);
 
-  const isOverlayOpen = stage !== 'done';
+  const isActive = phase !== 'complete';
 
-  // Lock body scroll & listen for Escape only while the overlay is open
+  // Lock body scroll & listen for Escape while entrance overlay is mounted
   useEffect(() => {
-    if (!isOverlayOpen) return;
+    if (!isActive) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -482,300 +603,188 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
         try {
           window.sessionStorage.setItem(SESSION_SEEN_KEY, '1');
         } catch {
-          // Ignore storage restrictions
+          // Ignore storage errors
         }
-        setStage('done');
+        setPhase('complete');
       }
     };
     window.addEventListener('keydown', onKeyDown);
-
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOverlayOpen]);
+  }, [isActive]);
 
-  // Stable deterministic golden & vermilion light particles (GPU-only transform + opacity)
-  const particles = useMemo<LightParticle[]>(
-    () =>
-      Array.from({ length: 18 }).map((_, i) => {
-        const angle = (i / 18) * Math.PI * 2;
-        const radius = 58 + (i % 4) * 28;
-        return {
-          id: i,
-          x: 50 + Math.cos(angle) * 6,
-          y: 26 + Math.sin(angle) * 4,
-          dx: Math.cos(angle) * radius,
-          dy: Math.sin(angle) * radius * 0.68 - 18,
-          size: 4 + (i % 3) * 2.5,
-          color: i % 3 === 0 ? '#C84534' : i % 2 === 0 ? '#D8B978' : '#F6E3B0',
-          delay: (i % 5) * 0.14,
-          duration: 1.9 + (i % 3) * 0.4,
-        };
-      }),
-    []
-  );
+  // Lush overlapping palette-harmonized flower petals (champagne, ivory, antique gold, muted sage, vermilion rose)
+  const petals = useMemo<PetalSpec[]>(() => {
+    const swatches = [
+      { color: '#FFFDF9', accent: '#D8CBB6' }, // Ivory jasmine
+      { color: '#F5EFE6', accent: '#C9AC72' }, // Champagne cream
+      { color: '#E8CF96', accent: '#B89658' }, // Antique gold
+      { color: '#D67B6A', accent: '#B84A39' }, // Soft vermilion rose
+      { color: '#B7C1AD', accent: '#5D6B52' }, // Botanical sage leaf
+      { color: '#F4DFB0', accent: '#C9AC72' }, // Marigold champagne
+    ];
+    return Array.from({ length: 42 }).map((_, i) => {
+      const swatch = swatches[i % swatches.length];
+      return {
+        id: i,
+        left: `${(i * 2.45 + (i % 3) * 1.1) % 98}%`,
+        size: 18 + (i % 4) * 9,
+        color: swatch.color,
+        accent: swatch.accent,
+        delay: `${((i % 9) * 0.085).toFixed(2)}s`,
+        dur: `${(1.25 + (i % 4) * 0.22).toFixed(2)}s`,
+        txStart: `${((i % 5) - 2) * 16}px`,
+        txEnd: `${((i % 7) - 3) * 28}px`,
+        rotStart: `${((i * 23) % 120) - 60}deg`,
+        rotEnd: `${((i * 41) % 240) + 90}deg`,
+      };
+    });
+  }, []);
 
-  const markSeenAndFinish = () => {
+  const finishIntro = () => {
     clearTimers();
     try {
       window.sessionStorage.setItem(SESSION_SEEN_KEY, '1');
     } catch {
-      // Ignore storage restrictions
+      // Ignore storage errors
     }
-    setStage('done');
+    setPhase('complete');
   };
 
-  const handleOpenPalace = () => {
-    if (stage !== 'gate') return;
+  const advanceToBalcony = () => {
+    if (doorTransitionedRef.current) return;
+    doorTransitionedRef.current = true;
     clearTimers();
 
+    // Phase 3: Balcony Reveal & Couple
+    setPhase('balcony_reveal');
+    // Phase 4: Vermilion & Varmimala Exchange
+    timersRef.current.push(
+      window.setTimeout(() => {
+        setPhase('varmimala_exchange');
+      }, 650)
+    );
+    // Phase 5: Floral Overlap Curtain
+    timersRef.current.push(
+      window.setTimeout(() => {
+        setPhase('floral_reveal');
+      }, 2850)
+    );
+    // Phase 6: Unmount overlay & reveal homepage seamlessly
+    timersRef.current.push(
+      window.setTimeout(() => {
+        finishIntro();
+      }, 4550)
+    );
+  };
+
+  const handleOpenDoor = () => {
+    if (phase !== 'doors_closed') return;
+    clearTimers();
+    doorTransitionedRef.current = false;
+
     if (prefersReducedMotion) {
-      setStage('balcony');
-      timersRef.current.push(window.setTimeout(markSeenAndFinish, 1050));
+      finishIntro();
       return;
     }
 
-    // 1. Illuminate upper palace balcony & begin vermilion exchange
-    setStage('balcony');
-    // 2. Swing open the grand double palace doors in 3D perspective
-    timersRef.current.push(
-      window.setTimeout(() => {
-        setStage('opening');
-      }, 2750)
-    );
-    // 3. Cleanly dissolve into the home page
-    timersRef.current.push(
-      window.setTimeout(() => {
-        markSeenAndFinish();
-      }, 4250)
-    );
+    // Phase 2: Doors swing open in 3D perspective
+    setPhase('doors_opening');
+    // Fallback timer in case CSS onAnimationEnd is throttled
+    timersRef.current.push(window.setTimeout(advanceToBalcony, 1750));
   };
 
-  const handleSkip = () => {
-    markSeenAndFinish();
-  };
-
-  const balconyActive = stage === 'balcony' || stage === 'opening';
-  const doorsOpen = stage === 'opening';
+  if (phase === 'complete') return null;
 
   return (
-    <AnimatePresence>
-      {stage !== 'done' && (
-        <motion.div
-          key="palace-entrance-overlay"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: doorsOpen ? 0 : 1 }}
-          exit={{ opacity: 0 }}
-          transition={{
-            duration: prefersReducedMotion ? 0.4 : 0.75,
-            delay: doorsOpen && !prefersReducedMotion ? 0.65 : 0,
-            ease: [0.22, 1, 0.36, 1],
+    <div
+      className={`entrance-overlay phase-${phase}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Wedding palace door entrance for Siddhesh Shirsath and Sakshi Sonawane"
+    >
+      {/* LAYER 10 (+ LAYER 20 garland): Grand Palace Balcony & Couple (revealed behind doors) */}
+      <BalconyAndCoupleScene
+        exchangeActive={phase === 'varmimala_exchange' || phase === 'floral_reveal'}
+      />
+
+      {/* LAYER 30: Full-Screen Ornate Royal Palace Doors & "Open Palace Door" CTA */}
+      <div className="palace-doors-layer">
+        <div
+          className="palace-door palace-door-left"
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'palaceSwingLeft' && phase === 'doors_opening') {
+              advanceToBalcony();
+            }
           }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#F5EFE6]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Palace door wedding entrance for Siddhesh Shirsath and Sakshi Sonawane"
         >
-          {/* Ambient palace plaster wall texture */}
-          <div className="bg-silk-wash linen-grain pointer-events-none absolute inset-0" aria-hidden="true" />
+          <RoyalDoorPanel side="left" />
+        </div>
+        <div className="palace-door palace-door-right">
+          <RoyalDoorPanel side="right" />
+        </div>
 
-          {/* Botanical sage-olive corner foliage framing the palace */}
-          <div className="pointer-events-none absolute -top-2 -left-2 z-20 w-36 opacity-80 sm:w-52 md:w-64">
-            <BotanicalCorner />
-          </div>
-          <div className="pointer-events-none absolute -top-2 -right-2 z-20 w-36 opacity-80 sm:w-52 md:w-64">
-            <BotanicalCorner flipX />
-          </div>
-
-          {/* Discreet Skip Intro Button */}
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="absolute top-4 right-4 z-40 rounded-full border border-[#B89658]/45 bg-[#FFFDF9]/88 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6E6256] backdrop-blur-sm transition-colors hover:border-[#5D6B52] hover:text-[#2C2621] sm:top-6 sm:right-6"
-          >
-            Skip Intro
-          </button>
-
-          {/* Main Palace Architectural Composition */}
-          <div className="relative z-10 flex h-full w-full max-w-4xl flex-col items-center justify-between px-4 pt-12 pb-6 sm:px-8 sm:pt-10 sm:pb-8">
-            {/* UPPER PALACE BALCONY / GALLERY */}
+        {/* Centered CTA Medallion on closed palace doors */}
+        <AnimatePresence>
+          {phase === 'doors_closed' && (
             <motion.div
-              className="relative flex w-full flex-col items-center"
-              animate={{
-                opacity: stage === 'gate' ? 0.42 : 1,
-                scale: stage === 'balcony' && !prefersReducedMotion ? 1.03 : 1,
-              }}
-              transition={{ duration: prefersReducedMotion ? 0.3 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-0 z-30 flex items-center justify-center p-5"
             >
-              <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.34em] text-[#B89658] sm:text-[11px]">
-                {weddingConfig.couple.groomFull} &amp; {weddingConfig.couple.brideFull}
-              </p>
+              {/* Soft outer botanical sprigs hugging the entrance viewport */}
+              <div className="pointer-events-none absolute -top-3 -left-3 w-40 opacity-85 sm:w-56 md:w-72">
+                <BotanicalCorner />
+              </div>
+              <div className="pointer-events-none absolute -top-3 -right-3 w-40 opacity-85 sm:w-56 md:w-72">
+                <BotanicalCorner flipX />
+              </div>
 
-              <BalconyVermilionScene
-                illuminated={balconyActive}
-                exchangeActive={balconyActive}
-              />
+              <div className="gold-double-frame flex w-full max-w-sm flex-col items-center rounded-3xl bg-[#FFFDF9]/95 px-7 py-8 text-center shadow-[0_32px_80px_-24px_rgba(44,38,33,0.34)] backdrop-blur-sm sm:px-9 sm:py-10">
+                <MonogramSeal className="h-14 w-14 sm:h-16 sm:w-16" text="S&S" />
+                <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#B89658]">
+                  Together with their families
+                </p>
+                <h2 className="mt-2 font-script text-4xl leading-tight text-[#5D6B52] sm:text-5xl">
+                  {weddingConfig.couple.groomFirst}{' '}
+                  <span className="text-[0.82em] text-[#B89658]">&amp;</span>{' '}
+                  {weddingConfig.couple.brideFirst}
+                </h2>
+                <p className="mt-1 font-serif text-sm tracking-[0.24em] text-[#2C2621]">
+                  {weddingConfig.date.displayDate}
+                </p>
 
-              {/* Gentle Golden & Vermilion Light Particles on Exchange */}
-              {balconyActive && !prefersReducedMotion && (
-                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                  {particles.map((p) => (
-                    <motion.span
-                      key={p.id}
-                      initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
-                      animate={{
-                        opacity: [0, 0.95, 0],
-                        x: p.dx,
-                        y: p.dy,
-                        scale: [0.4, 1.15, 0.25],
-                      }}
-                      transition={{
-                        duration: p.duration,
-                        delay: p.delay + 0.35,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      style={{
-                        position: 'absolute',
-                        left: `${p.x}%`,
-                        top: `${p.y}%`,
-                        width: `${p.size}px`,
-                        height: `${p.size}px`,
-                        backgroundColor: p.color,
-                        borderRadius: '9999px',
-                        boxShadow: `0 0 12px ${p.color}`,
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Refined Vermilion Exchange Caption */}
-              <div className="mt-2 min-h-[2.75rem] text-center">
-                <AnimatePresence mode="wait">
-                  {stage === 'gate' ? (
-                    <motion.p
-                      key="cap-gate"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.35 }}
-                      className="font-serif text-sm italic text-[#6E6256] sm:text-base"
-                    >
-                      A celebration of grace, vows &amp; timeless warmth · {weddingConfig.date.displayDate}
-                    </motion.p>
-                  ) : (
-                    <motion.div
-                      key="cap-balcony"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.55 }}
-                    >
-                      <p className="inline-flex items-center gap-1.5 font-serif text-base italic text-[#5D6B52] sm:text-lg">
-                        <Sparkles className="h-3.5 w-3.5 text-[#C84534]" aria-hidden="true" />
-                        A sacred promise — Siddhesh &amp; Sakshi
-                        <Sparkles className="h-3.5 w-3.5 text-[#B89658]" aria-hidden="true" />
-                      </p>
-                      <p
-                        className="text-[11px] text-[#B89658]"
-                        style={{ fontFamily: 'var(--font-devanagari)' }}
-                      >
-                        शुभ आशीर्वाद · {weddingConfig.date.marathiDate}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <button
+                  type="button"
+                  onClick={handleOpenDoor}
+                  className="hover-lift mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#5D6B52] px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FFFDF9] shadow-[0_12px_28px_-10px_rgba(93,107,82,0.85)] transition-colors hover:bg-[#4A5641]"
+                >
+                  <DoorOpen className="h-4 w-4" />
+                  Open Palace Door
+                </button>
               </div>
             </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
-            {/* GRAND 3D DOUBLE PALACE DOORS */}
-            <div
-              className="relative mt-2 flex w-full max-w-2xl flex-1 items-stretch justify-center min-h-[250px] max-h-[420px]"
-              style={{ perspective: '1800px' }}
-            >
-              {/* Warm chandelier/champagne light spilling forward behind the opening doors */}
-              <motion.div
-                aria-hidden="true"
-                initial={{ opacity: 0.25, scale: 0.92 }}
-                animate={{
-                  opacity: doorsOpen ? 1 : balconyActive ? 0.55 : 0.25,
-                  scale: doorsOpen ? 1.18 : 0.98,
-                }}
-                transition={{ duration: prefersReducedMotion ? 0.35 : 1.15, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-none absolute inset-x-6 inset-y-2 rounded-t-[16px]"
-                style={{
-                  background:
-                    'radial-gradient(ellipse 75% 75% at 50% 42%, #FFFDF9 0%, #FCEAC0 42%, rgba(239, 230, 216, 0.65) 78%, rgba(250, 246, 240, 0) 100%)',
-                }}
-              />
+      {/* LAYER 40: Lush Overlapping Flower Petal Cascade */}
+      <FloralOverlapCurtain petals={petals} />
 
-              {/* Carved Palace Door Frame Pillars */}
-              <div className="relative flex w-full rounded-t-[14px] border-x-[6px] border-t-[6px] border-[#C9AC72]/75 bg-[#E9DEC9]/35 p-1 shadow-[0_28px_70px_-24px_rgba(44,38,33,0.3)] sm:border-x-[10px] sm:border-t-[10px]">
-                {/* Left Door Panel (swings open in 3D) */}
-                <motion.div
-                  className="h-full w-1/2 origin-left will-change-transform"
-                  style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
-                  animate={{
-                    rotateY: doorsOpen && !prefersReducedMotion ? -102 : 0,
-                  }}
-                  transition={{ duration: 1.35, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <PalaceDoorLeaf side="left" />
-                </motion.div>
-
-                {/* Right Door Panel (swings open in 3D) */}
-                <motion.div
-                  className="h-full w-1/2 origin-right will-change-transform"
-                  style={{ transformStyle: 'preserve-3d', backfaceVisibility: 'hidden' }}
-                  animate={{
-                    rotateY: doorsOpen && !prefersReducedMotion ? 102 : 0,
-                  }}
-                  transition={{ duration: 1.35, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <PalaceDoorLeaf side="right" />
-                </motion.div>
-
-                {/* Center Floating Invitation Trigger Seal (visible on gate stage) */}
-                <AnimatePresence>
-                  {stage === 'gate' && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.94 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.92 }}
-                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 z-20 flex items-center justify-center p-4"
-                    >
-                      <div className="gold-double-frame flex max-w-xs flex-col items-center rounded-3xl bg-[#FFFDF9]/94 px-6 py-6 text-center shadow-[0_24px_60px_-20px_rgba(44,38,33,0.3)] backdrop-blur-sm sm:px-8 sm:py-7">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#B89658]">
-                          Welcome to the Wedding
-                        </p>
-                        <h2 className="mt-2 font-script text-4xl leading-tight text-[#5D6B52] sm:text-5xl">
-                          {weddingConfig.couple.groomFirst}{' '}
-                          <span className="text-[0.82em] text-[#B89658]">&amp;</span>{' '}
-                          {weddingConfig.couple.brideFirst}
-                        </h2>
-                        <p className="mt-1 font-serif text-sm tracking-[0.22em] text-[#2C2621]">
-                          {weddingConfig.date.displayDate}
-                        </p>
-
-                        <button
-                          type="button"
-                          onClick={handleOpenPalace}
-                          className="hover-lift mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-[#5D6B52] px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FFFDF9] shadow-[0_12px_26px_-10px_rgba(93,107,82,0.85)] transition-colors hover:bg-[#4A5641]"
-                        >
-                          <DoorOpen className="h-4 w-4" />
-                          Open Palace Doors
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </motion.div>
+      {/* Subtle Skip Intro button (always reachable until reveal finishes) */}
+      {phase !== 'floral_reveal' && (
+        <button
+          type="button"
+          onClick={finishIntro}
+          className="fixed top-4 right-4 z-[60] rounded-full border border-[#B89658]/50 bg-[#FFFDF9]/90 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6E6256] shadow-sm backdrop-blur-sm transition-colors hover:border-[#5D6B52] hover:text-[#2C2621] sm:top-6 sm:right-6"
+        >
+          Skip Intro
+        </button>
       )}
-    </AnimatePresence>
+    </div>
   );
 };
