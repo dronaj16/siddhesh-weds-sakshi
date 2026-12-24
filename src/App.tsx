@@ -1,0 +1,25 @@
+import { Header } from './components/Header';
+import { Hero } from './components/Hero';
+import { InvitationStory } from './components/InvitationStory';
+import { EventsSchedule } from './components/EventsSchedule';
+import { VenueTravel } from './components/VenueTravel';
+import { RsvpWishes } from './components/RsvpWishes';
+import { GalleryFaq } from './components/GalleryFaq';
+import { Footer } from './components/Footer';
+
+export default function App() {
+  return (
+    <div className="min-h-screen bg-[#FAF6F0] text-[#2C2621]">
+      <Header />
+      <main>
+        <Hero />
+        <InvitationStory />
+        <EventsSchedule />
+        <VenueTravel />
+        <RsvpWishes />
+        <GalleryFaq />
+      </main>
+      <Footer />
+    </div>
+  );
+}
