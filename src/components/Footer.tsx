@@ -1,9 +1,14 @@
 import React from 'react';
+import { RotateCcw } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
 import { BotanicalCorner, GoldDivider, MonogramSeal } from './Ornaments';
 import { ShareActions } from './ShareActions';
 
-export const Footer: React.FC = () => (
+interface FooterProps {
+  onReplayEntrance?: () => void;
+}
+
+export const Footer: React.FC<FooterProps> = ({ onReplayEntrance }) => (
   <footer className="relative overflow-hidden border-t border-[#B89658]/30 bg-[#EFE6D8] py-16 text-center">
     <div className="pointer-events-none absolute -bottom-4 -left-4 w-44 opacity-45">
       <BotanicalCorner flipY />
@@ -34,7 +39,20 @@ export const Footer: React.FC = () => (
 
       <GoldDivider className="my-7" compact />
 
-      <ShareActions className="mb-7" compact />
+      <ShareActions className="mb-6" compact />
+
+      {onReplayEntrance && (
+        <div className="mb-7 flex justify-center">
+          <button
+            type="button"
+            onClick={onReplayEntrance}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#B89658]/45 bg-[#FFFDF9]/85 px-4 py-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#6E6256] transition-colors hover:border-[#5D6B52] hover:text-[#5D6B52]"
+          >
+            <RotateCcw className="h-3 w-3 text-[#B89658]" />
+            Replay Entrance
+          </button>
+        </div>
+      )}
 
       <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-medium uppercase tracking-[0.22em] text-[#6E6256]">
         <a href="#top" className="hover:text-[#5D6B52]">
