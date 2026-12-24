@@ -47,6 +47,7 @@ Wedding details are organized in two clean configuration files:
 | Our Story | `storyMilestones` | Replace placeholder chapters with your real milestones |
 | Wedding Events & Dress Codes | `src/data/timeline.ts` (`celebrationTimeline`, `dressCodeGuide`) | Update timings, venue areas, highlights, dress code swatches, and Google Maps links for Mehendi, Haldi, Sangeet, Vaidik Wedding Ceremony & Night Reception |
 | WhatsApp & Share Text | `share` | Customize the pre-filled WhatsApp invitation message |
+| Background Music | `music` | Built-in serene ambient Raga Yaman plays automatically on click, or set `customAudioUrl: '/audio/wedding-theme.mp3'` to use your own licensed MP3 |
 | Sangeet Song Requests & Notes | `initialSongRequests` / `initialCoupleNotes` | Seed songs & advice shown in the interactive prompt feed |
 | Venue, Hotels & Travel | `venue` | Address, coordinates, valet notes, travel tips, and hotel block details |
 | Live Google Map Embed | `venue.mapsEmbedUrl` | Paste a Google Maps **Embed a map** `src` URL to swap the illustrated map placeholder with an interactive iframe |

@@ -112,6 +112,19 @@ export const weddingConfig = {
       'Together with our families, we joyfully invite you to celebrate the wedding of Siddhesh Shirsath & Sakshi Sonawane on 27th March 2027! View the full schedule (Mehendi, Haldi, Sangeet, Vaidik Wedding & Night Reception), venue details, and RSVP here:',
   },
 
+  music: {
+    enabled: true,
+    /**
+     * Leave empty to play the built-in zero-dependency ambient Raga Yaman composition
+     * (warm tanpura drone + velvety pads + santoor/harp chimes with hall reverb).
+     * Or place a licensed MP3 in `public/audio/wedding-theme.mp3` and set:
+     * customAudioUrl: '/audio/wedding-theme.mp3'
+     */
+    customAudioUrl: '',
+    title: 'Evening Raga',
+    subtitle: 'Ambient Instrumental',
+  },
+
   hero: {
     eyebrow: 'WE ARE GETTING MARRIED',
     subEyebrow: 'Together with their families',

@@ -525,6 +525,18 @@
   will-change: transform;
 }
 
+/* Subtle GPU-composited music equalizer bars */
+@keyframes musicEqualize {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.music-bar {
+  transform-origin: bottom center;
+  animation: musicEqualize 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -552,7 +564,8 @@
   .varmimala-garland-cinema,
   .cinema-petal,
   .cinema-bloom-layer,
-  .cinema-progress-fill {
+  .cinema-progress-fill,
+  .music-bar {
     animation: none !important;
   }
 

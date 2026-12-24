@@ -26,6 +26,8 @@ type CinemaStage =
 interface PalaceEntranceProps {
   /** Incrementing signal from the footer "Replay Entrance" button */
   replayToken: number;
+  /** Optional callback triggered inside the user gesture to start ambient music */
+  onStart?: () => void;
 }
 
 const SESSION_SEEN_KEY = 'ss_palace_intro_seen_v3';
@@ -699,7 +701,7 @@ const ForegroundPetalShower: React.FC<{ petals: CinemaPetal[] }> = ({ petals }) 
   </div>
 );
 
-export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) => {
+export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken, onStart }) => {
   const [stage, setStage] = useState<CinemaStage>(() => {
     if (typeof window === 'undefined') return 'complete';
     try {
@@ -833,6 +835,7 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
   const handleStartCinema = () => {
     if (stage !== 'gate') return;
     clearTimers();
+    onStart?.();
 
     if (prefersReducedMotion) {
       finishIntro();
