@@ -186,191 +186,343 @@
 }
 
 /* ============================================================
-   Palace Entrance Choreography (Layered z-index, GPU-only)
+   10-Second Cinematic Sandstone Archway Entrance (GPU-only)
    ============================================================ */
-.entrance-overlay {
+.cinema-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
   overflow: hidden;
   pointer-events: auto;
+  will-change: opacity, filter;
 }
 
-.palace-doors-layer {
+/* Slow dolly-in through the foreground sandstone archway */
+.cinema-arch-stage {
   position: fixed;
   inset: 0;
   z-index: 30;
-  perspective: 1400px;
-  display: flex;
-  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 50% 48%;
+  will-change: transform, opacity, filter;
+  transition:
+    transform 2.6s cubic-bezier(0.25, 0.1, 0.25, 1),
+    opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.palace-door {
-  width: 50%;
-  height: 100%;
-  backface-visibility: hidden;
+.cinema-stage-dolly .cinema-arch-stage {
+  transform: scale(1.24);
+  filter: blur(2px);
+}
+
+.cinema-stage-rack .cinema-arch-stage,
+.cinema-stage-varmimala .cinema-arch-stage,
+.cinema-stage-petals .cinema-arch-stage,
+.cinema-stage-bloom .cinema-arch-stage {
+  transform: scale(1.52);
+  filter: blur(8px);
+  opacity: 0;
+}
+
+/* Sheer ivory curtains: idle golden-hour breeze + parting cloth inertia */
+@keyframes curtainBreezeL {
+  0%, 100% { transform: translateX(0) skewX(0deg); }
+  50% { transform: translateX(6px) skewX(1.8deg); }
+}
+
+@keyframes curtainBreezeR {
+  0%, 100% { transform: translateX(0) skewX(0deg); }
+  50% { transform: translateX(-6px) skewX(-1.8deg); }
+}
+
+.sheer-curtain-left {
+  transform-origin: top left;
+  animation: curtainBreezeL 7s ease-in-out infinite;
+  transition: transform 2.4s cubic-bezier(0.28, 0.08, 0.22, 1), opacity 2s ease;
   will-change: transform, opacity;
 }
 
-.palace-door-left {
-  transform-origin: left center;
+.sheer-curtain-right {
+  transform-origin: top right;
+  animation: curtainBreezeR 7.4s ease-in-out infinite;
+  transition: transform 2.4s cubic-bezier(0.28, 0.08, 0.22, 1), opacity 2s ease;
+  will-change: transform, opacity;
 }
 
-.palace-door-right {
-  transform-origin: right center;
+.cinema-stage-dolly .sheer-curtain-left,
+.cinema-stage-rack .sheer-curtain-left,
+.cinema-stage-varmimala .sheer-curtain-left,
+.cinema-stage-petals .sheer-curtain-left,
+.cinema-stage-bloom .sheer-curtain-left {
+  animation: none;
+  transform: translateX(-54%) skewX(-5deg);
+  opacity: 0.22;
 }
 
-.phase-doors_opening .palace-door-left,
-.phase-balcony_reveal .palace-door-left,
-.phase-varmimala_exchange .palace-door-left,
-.phase-floral_reveal .palace-door-left {
-  animation: palaceSwingLeft 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.cinema-stage-dolly .sheer-curtain-right,
+.cinema-stage-rack .sheer-curtain-right,
+.cinema-stage-varmimala .sheer-curtain-right,
+.cinema-stage-petals .sheer-curtain-right,
+.cinema-stage-bloom .sheer-curtain-right {
+  animation: none;
+  transform: translateX(54%) skewX(5deg);
+  opacity: 0.22;
 }
 
-.phase-doors_opening .palace-door-right,
-.phase-balcony_reveal .palace-door-right,
-.phase-varmimala_exchange .palace-door-right,
-.phase-floral_reveal .palace-door-right {
-  animation: palaceSwingRight 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* Hanging marigold strands with gentle pendulum inertia */
+@keyframes marigoldPendulum {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.6deg); }
 }
 
-@keyframes palaceSwingLeft {
-  0% {
-    transform: rotateY(0deg);
-    opacity: 1;
-  }
-  85% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: rotateY(-105deg);
-    opacity: 0;
-  }
+.marigold-strand {
+  transform-origin: top center;
+  animation: marigoldPendulum var(--sway-dur, 5.8s) ease-in-out var(--sway-delay, 0s) infinite;
+  will-change: transform;
 }
 
-@keyframes palaceSwingRight {
-  0% {
-    transform: rotateY(0deg);
-    opacity: 1;
-  }
-  85% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: rotateY(105deg);
-    opacity: 0;
-  }
-}
-
-/* Balcony scene sits beneath doors (z-index: 10) and fades cleanly during floral reveal */
-.balcony-scene-layer {
+/* Jharokha balcony rack-focus depth-of-field layer */
+.cinema-balcony-layer {
   position: fixed;
   inset: 0;
   z-index: 10;
-  transition: opacity 0.65s ease 0.35s;
-  will-change: opacity;
+  transform-origin: 50% 42%;
+  will-change: transform, filter, opacity;
+  filter: blur(5.5px);
+  transform: scale(0.92);
+  opacity: 0.72;
+  transition:
+    filter 1.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 2.8s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.2s ease;
 }
 
-.phase-floral_reveal .balcony-scene-layer {
-  opacity: 0;
+.cinema-stage-dolly .cinema-balcony-layer {
+  filter: blur(3.5px);
+  transform: scale(0.97);
+  opacity: 0.9;
 }
 
-/* Varmimala garland arc animation (z-index: 20) */
-.varmimala-garland {
-  opacity: 0;
-  transform-origin: center center;
-  will-change: transform, opacity;
-}
-
-.phase-varmimala_exchange .varmimala-garland {
-  animation: exchangeGarland 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.phase-floral_reveal .varmimala-garland {
+.cinema-stage-rack .cinema-balcony-layer {
+  filter: blur(0px);
+  transform: scale(1.03);
   opacity: 1;
-  transform: translate(0, 0) scale(1) rotate(0deg);
 }
 
-@keyframes exchangeGarland {
+.cinema-stage-varmimala .cinema-balcony-layer {
+  filter: blur(0px);
+  transform: scale(1.06);
+  opacity: 1;
+}
+
+.cinema-stage-petals .cinema-balcony-layer {
+  filter: blur(2.5px);
+  transform: scale(1.08);
+  opacity: 0.88;
+}
+
+.cinema-stage-bloom .cinema-balcony-layer {
+  filter: blur(12px);
+  transform: scale(1.13);
+  opacity: 0;
+}
+
+/* Natural organic idle breathing & cloth inertia on couple */
+@keyframes coupleIdleBreath {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.4px); }
+}
+
+@keyframes clothVeilInertia {
+  0%, 100% { transform: rotate(0deg) skewX(0deg); }
+  42% { transform: rotate(-1.8deg) skewX(2.4deg); }
+  72% { transform: rotate(1deg) skewX(-1.1deg); }
+}
+
+@keyframes stoleInertia {
+  0%, 100% { transform: rotate(0deg); }
+  48% { transform: rotate(2.1deg); }
+}
+
+.couple-breath {
+  animation: coupleIdleBreath 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cloth-veil-idle {
+  transform-origin: 274px 104px;
+  animation: clothVeilInertia 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cloth-stole-idle {
+  transform-origin: 186px 144px;
+  animation: stoleInertia 4.8s ease-in-out 0.4s infinite;
+  will-change: transform;
+}
+
+/* Secondary cloth inertia swing during varmimala exchange */
+.cinema-stage-varmimala .cloth-veil-follow {
+  transform: rotate(-4.5deg) skewX(5deg) translateX(4px);
+  transition: transform 1.25s cubic-bezier(0.22, 1.18, 0.36, 1) 0.28s;
+}
+
+.cinema-stage-varmimala .cloth-stole-follow {
+  transform: rotate(5.5deg) skewX(-3deg) translateX(-3px);
+  transition: transform 1.2s cubic-bezier(0.22, 1.14, 0.36, 1) 0.32s;
+}
+
+/* Non-robotic varmimala garland arc with damped pendulum follow-through */
+@keyframes varmimalaClothArc {
   0% {
     opacity: 0;
-    transform: translate(-38px, 24px) scale(0.84) rotate(-8deg);
+    transform: translate3d(26px, 28px, 0) scale(0.82) rotate(11deg);
   }
-  30% {
+  20% {
     opacity: 1;
-    transform: translate(0, -34px) scale(1.06) rotate(0deg);
+    transform: translate3d(16px, -20px, 0) scale(0.98) rotate(5deg);
+  }
+  46% {
+    opacity: 1;
+    transform: translate3d(-4px, -36px, 0) scale(1.06) rotate(-4deg);
   }
   68% {
     opacity: 1;
-    transform: translate(8px, -10px) scale(1.01) rotate(3deg);
+    transform: translate3d(-12px, -6px, 0) scale(1.01) rotate(3deg);
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(-8px, -1px, 0) scale(1) rotate(-1.5deg);
   }
   100% {
     opacity: 1;
-    transform: translate(0, 0) scale(1) rotate(0deg);
+    transform: translate3d(-10px, 0px, 0) scale(1) rotate(0deg);
   }
 }
 
-/* Floral overlap cascade curtain (z-index: 40) */
-.floral-curtain-layer {
+.varmimala-garland-cinema {
+  opacity: 0;
+  transform-origin: center top;
+  will-change: transform, opacity;
+}
+
+.cinema-stage-varmimala .varmimala-garland-cinema {
+  animation: varmimalaClothArc 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+.cinema-stage-petals .varmimala-garland-cinema,
+.cinema-stage-bloom .varmimala-garland-cinema {
+  opacity: 1;
+  transform: translate3d(-10px, 0px, 0) scale(1) rotate(0deg);
+}
+
+/* Golden dust motes drifting lazily in sunset beams */
+@keyframes goldenDust {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.6);
+  }
+  30% {
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 18px), -42px, 0) scale(1.05);
+  }
+}
+
+.dust-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: goldenDust var(--mote-dur, 6.5s) ease-in-out var(--mote-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Foreground rose & marigold petal shower (multi-depth tumbling) */
+@keyframes cinemaPetalFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0) rotate3d(1, 0.5, 0.4, var(--r-start, 0deg)) scale(var(--p-scale, 1));
+  }
+  18% {
+    opacity: var(--p-opacity, 0.94);
+  }
+  52% {
+    transform: translate3d(var(--sway-mid, 24px), 48vh, 0) rotate3d(0.6, 1, 0.3, var(--r-mid, 130deg)) scale(var(--p-scale, 1));
+  }
+  84% {
+    opacity: var(--p-opacity, 0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sway-end, -18px), 116vh, 0) rotate3d(1, 0.4, 1, var(--r-end, 280deg)) scale(var(--p-scale, 1));
+  }
+}
+
+.cinema-petal {
   position: fixed;
-  inset: 0;
-  z-index: 40;
+  top: -12vh;
   pointer-events: none;
   opacity: 0;
-  transform: scale(1.12);
-  transition: opacity 0.7s ease, transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
-@keyframes floralWashSweep {
+.cinema-stage-petals .cinema-petal,
+.cinema-stage-bloom .cinema-petal {
+  animation: cinemaPetalFall var(--p-dur, 1.8s) cubic-bezier(0.25, 0.1, 0.25, 1) var(--p-delay, 0s) forwards;
+}
+
+/* Warm golden-hour light bloom & depth blur dissolve directly into live hero */
+@keyframes goldenBloomFade {
   0% {
     opacity: 0;
+    transform: scale(0.85);
+  }
+  42% {
+    opacity: 0.96;
     transform: scale(1.12);
   }
-  26% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-  62% {
-    opacity: 0.88;
-    transform: scale(1);
-  }
   100% {
     opacity: 0;
-    transform: scale(1);
+    transform: scale(1.38);
   }
 }
 
-.phase-floral_reveal .floral-curtain-layer {
-  animation: floralWashSweep 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes petalSweep {
-  0% {
-    opacity: 0;
-    transform: translate3d(var(--tx-start, 0px), -18vh, 0) rotate(var(--rot-start, 0deg)) scale(0.85);
-  }
-  28% {
-    opacity: 0.96;
-  }
-  72% {
-    opacity: 0.92;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--tx-end, 0px), 112vh, 0) rotate(var(--rot-end, 160deg)) scale(1.05);
-  }
-}
-
-.petal-drop {
-  position: absolute;
-  top: -10vh;
+.cinema-bloom-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
   opacity: 0;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(255, 253, 247, 0.98) 0%,
+    rgba(252, 232, 184, 0.86) 36%,
+    rgba(239, 214, 168, 0.48) 68%,
+    rgba(250, 246, 240, 0) 100%
+  );
   will-change: transform, opacity;
 }
 
-.phase-floral_reveal .petal-drop {
-  animation: petalSweep var(--dur, 1.8s) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0s) forwards;
+.cinema-stage-bloom .cinema-bloom-layer {
+  animation: goldenBloomFade 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Ultra-thin antique gold 10s cinema progress bar */
+@keyframes cinemaTimelineBar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.cinema-progress-fill {
+  transform-origin: left center;
+  animation: cinemaTimelineBar 10s linear forwards;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -390,14 +542,23 @@
   .animate-gentle-sway,
   .animate-gold-shimmer,
   .animate-beacon-pulse,
-  .palace-door,
-  .varmimala-garland,
-  .petal-drop {
+  .sheer-curtain-left,
+  .sheer-curtain-right,
+  .marigold-strand,
+  .couple-breath,
+  .cloth-veil-idle,
+  .cloth-stole-idle,
+  .dust-mote,
+  .varmimala-garland-cinema,
+  .cinema-petal,
+  .cinema-bloom-layer,
+  .cinema-progress-fill {
     animation: none !important;
   }
 
-  .floral-curtain-layer,
-  .balcony-scene-layer {
+  .cinema-arch-stage,
+  .cinema-balcony-layer {
+    filter: none !important;
     transition-duration: 0.01ms !important;
   }
 
