@@ -92,7 +92,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ autoStartToken }) => {
           {isPlaying ? weddingConfig.music.title : 'Play Music'}
         </span>
         <span className="mt-0.5 hidden text-[9.5px] text-[#6E6256] sm:block">
-          {isPlaying ? weddingConfig.music.subtitle : 'Tap for ambient raga'}
+          {isPlaying ? weddingConfig.music.subtitle : 'Tap for royal shehnai BGM'}
         </span>
       </span>
 

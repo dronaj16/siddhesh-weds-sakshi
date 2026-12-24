@@ -121,8 +121,8 @@ export const weddingConfig = {
      * customAudioUrl: '/audio/wedding-theme.mp3'
      */
     customAudioUrl: '',
-    title: 'Evening Raga',
-    subtitle: 'Ambient Instrumental',
+    title: 'Royal Shehnai',
+    subtitle: 'Indian Wedding Instrumental',
   },
 
   hero: {
