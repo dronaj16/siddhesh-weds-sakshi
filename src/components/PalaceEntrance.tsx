@@ -421,6 +421,11 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
   const [stage, setStage] = useState<EntranceStage>(() => {
     if (typeof window === 'undefined') return 'done';
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('intro') || params.has('replay')) {
+        window.sessionStorage.removeItem(SESSION_SEEN_KEY);
+        return 'gate';
+      }
       return window.sessionStorage.getItem(SESSION_SEEN_KEY) ? 'done' : 'gate';
     } catch {
       return 'gate';
@@ -433,6 +438,13 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
   };
+
+  // Clear pending timers only on component unmount (never on stage transitions!)
+  useEffect(() => {
+    return () => {
+      clearTimers();
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -456,15 +468,23 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
     setStage('gate');
   }, [replayToken]);
 
-  // Lock body scroll cleanly while the entrance gate is active
+  const isOverlayOpen = stage !== 'done';
+
+  // Lock body scroll & listen for Escape only while the overlay is open
   useEffect(() => {
-    if (stage === 'done') return;
+    if (!isOverlayOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        handleSkip();
+        clearTimers();
+        try {
+          window.sessionStorage.setItem(SESSION_SEEN_KEY, '1');
+        } catch {
+          // Ignore storage restrictions
+        }
+        setStage('done');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -472,10 +492,8 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
-      clearTimers();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage]);
+  }, [isOverlayOpen]);
 
   // Stable deterministic golden & vermilion light particles (GPU-only transform + opacity)
   const particles = useMemo<LightParticle[]>(
@@ -582,7 +600,14 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
           {/* Main Palace Architectural Composition */}
           <div className="relative z-10 flex h-full w-full max-w-4xl flex-col items-center justify-between px-4 pt-12 pb-6 sm:px-8 sm:pt-10 sm:pb-8">
             {/* UPPER PALACE BALCONY / GALLERY */}
-            <div className="relative flex w-full flex-col items-center">
+            <motion.div
+              className="relative flex w-full flex-col items-center"
+              animate={{
+                opacity: stage === 'gate' ? 0.42 : 1,
+                scale: stage === 'balcony' && !prefersReducedMotion ? 1.03 : 1,
+              }}
+              transition={{ duration: prefersReducedMotion ? 0.3 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+            >
               <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.34em] text-[#B89658] sm:text-[11px]">
                 {weddingConfig.couple.groomFull} &amp; {weddingConfig.couple.brideFull}
               </p>
@@ -662,7 +687,7 @@ export const PalaceEntrance: React.FC<PalaceEntranceProps> = ({ replayToken }) =
                   )}
                 </AnimatePresence>
               </div>
-            </div>
+            </motion.div>
 
             {/* GRAND 3D DOUBLE PALACE DOORS */}
             <div
