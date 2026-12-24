@@ -10,6 +10,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { celebrationTimeline } from '../data/timeline';
 import { type GuestWish, weddingConfig } from '../data/weddingConfig';
+import { EditorialReveal } from './MotionPrimitives';
 import { GoldDivider, LeafAccent } from './Ornaments';
 
 type AttendingStatus = 'Joyfully Attending' | 'Regretfully Declining' | 'Will Confirm Soon';
@@ -212,7 +213,7 @@ export const RsvpWishes: React.FC = () => {
 
       <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
         {/* Heading */}
-        <div className="mx-auto max-w-2xl text-center">
+        <EditorialReveal className="mx-auto max-w-2xl text-center">
           <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
             <LeafAccent className="h-3.5 w-3.5 text-[#5D6B52]" />
             <span>We Hope You Can Join Us</span>
@@ -223,7 +224,7 @@ export const RsvpWishes: React.FC = () => {
           </h2>
           <p className="mt-2.5 text-sm text-[#6E6256]">{weddingConfig.rsvp.deadlineLabel}</p>
           <GoldDivider className="mt-5" compact />
-        </div>
+        </EditorialReveal>
 
         {/* Event-Specific RSVP Form */}
         <div className="mx-auto mt-12 max-w-3xl">

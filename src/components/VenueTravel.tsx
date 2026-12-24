@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { weddingConfig } from '../data/weddingConfig';
+import { EditorialReveal } from './MotionPrimitives';
 import { GoldDivider } from './Ornaments';
 
 export const VenueTravel: React.FC = () => {
@@ -47,7 +48,7 @@ export const VenueTravel: React.FC = () => {
     <section id="venue" className="relative bg-[#FAF6F0] py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* Section Heading */}
-        <div className="mx-auto max-w-2xl text-center">
+        <EditorialReveal className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
             Destination &amp; Hospitality
           </p>
@@ -55,7 +56,7 @@ export const VenueTravel: React.FC = () => {
             Venue, Directions &amp; <span className="italic text-[#5D6B52]">Travel Guide</span>
           </h2>
           <GoldDivider className="mt-6" compact />
-        </div>
+        </EditorialReveal>
 
         {/* Main Venue Card + Map Showcase */}
         <motion.div

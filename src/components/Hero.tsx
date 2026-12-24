@@ -7,6 +7,7 @@ import {
   getMainWeddingGoogleCalendarUrl,
 } from '../utils/calendar';
 import { BotanicalCorner, ChandelierMotif, GoldDivider } from './Ornaments';
+import { GoldShimmerLine } from './MotionPrimitives';
 import { ShareActions } from './ShareActions';
 
 interface CountdownTime {
@@ -71,7 +72,7 @@ export const Hero: React.FC = () => {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-silk-wash pt-20 pb-16 sm:pt-24 sm:pb-20"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-silk-wash pt-28 pb-16 sm:pt-32 sm:pb-20"
     >
       {/* Draped Champagne Silk Curtain Side Panels */}
       <div
@@ -185,7 +186,8 @@ export const Hero: React.FC = () => {
             <span>{weddingConfig.couple.brideFull}</span>
           </motion.div>
 
-          <GoldDivider className="my-6 w-full" />
+          <GoldDivider className="mt-6 mb-2 w-full" />
+          <GoldShimmerLine className="mb-4 max-w-xs" />
 
           {/* Prominent Wedding Date */}
           <motion.div

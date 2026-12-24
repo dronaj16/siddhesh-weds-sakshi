@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { type GalleryItem, weddingConfig } from '../data/weddingConfig';
+import { EditorialReveal } from './MotionPrimitives';
 import { BotanicalCorner, GoldDivider } from './Ornaments';
 
 const TONE_STYLES: Record<GalleryItem['tone'], string> = {
@@ -50,7 +51,7 @@ export const GalleryFaq: React.FC = () => {
     <section id="gallery" className="relative bg-[#FAF6F0] py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* Photo Gallery */}
-        <div className="mx-auto max-w-2xl text-center">
+        <EditorialReveal className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
             Moments &amp; Keepsakes
           </p>
@@ -62,7 +63,7 @@ export const GalleryFaq: React.FC = () => {
             preview in lightbox view.
           </p>
           <GoldDivider className="mt-5" compact />
-        </div>
+        </EditorialReveal>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {weddingConfig.gallery.map((item, idx) => (

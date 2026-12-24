@@ -34,6 +34,7 @@ npm run preview
 
 Wedding details are organized in two clean configuration files:
 
+- **`src/data/statusBanner.ts`** — Live / Dynamic Event Status Banner: toggle `manualAnnouncement.enabled = true` for real-time day-of notices (muhurat shifts, shuttles, venue transitions), or leave `false` for automatic schedule-aware status (`UP NEXT`, `LIVE NOW`, `COUNTING DOWN`).
 - **`src/data/timeline.ts`** — The 5-event celebration timeline (**Mehendi, Haldi, Sangeet, Vaidik Wedding Ceremony, Night Wedding Reception**), highlights, guest guidance, and the **Dress Code & Palette Guide**.
 - **`src/data/weddingConfig.ts`** — Names, countdown, English/Marathi invitation copy, family blessings, story milestones, venue/hotels, coordinators, gallery, FAQ, WhatsApp share text, and RSVP endpoint.
 

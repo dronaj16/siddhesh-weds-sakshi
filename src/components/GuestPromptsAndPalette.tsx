@@ -3,6 +3,7 @@ import { CheckCircle2, Heart, Music2, Palette, Send, Sparkles } from 'lucide-rea
 import { AnimatePresence, motion } from 'framer-motion';
 import { dressCodeGuide } from '../data/timeline';
 import { type CoupleNote, type SongRequest, weddingConfig } from '../data/weddingConfig';
+import { EditorialReveal, GoldShimmerLine } from './MotionPrimitives';
 import { GoldDivider, LeafAccent } from './Ornaments';
 
 const STORAGE_SONGS_KEY = 'ss_wedding_song_requests_v1';
@@ -125,7 +126,7 @@ export const GuestPromptsAndPalette: React.FC = () => {
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* 1. Dress Code & Palette Guide */}
-        <div className="mx-auto max-w-2xl text-center">
+        <EditorialReveal className="mx-auto max-w-2xl text-center">
           <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
             <Palette className="h-3.5 w-3.5 text-[#5D6B52]" />
             <span>Attire Inspiration</span>
@@ -137,7 +138,7 @@ export const GuestPromptsAndPalette: React.FC = () => {
             {dressCodeGuide.intro}
           </p>
           <GoldDivider className="mt-6" compact />
-        </div>
+        </EditorialReveal>
 
         {/* Visual Color Swatches */}
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -180,8 +181,10 @@ export const GuestPromptsAndPalette: React.FC = () => {
           ))}
         </div>
 
+        <GoldShimmerLine className="my-16 max-w-lg" />
+
         {/* 2. Sangeet Song Requests & Note / Advice for the Couple */}
-        <div id="guest-prompts" className="mt-24 scroll-mt-24">
+        <div id="guest-prompts" className="scroll-mt-24">
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
               <LeafAccent className="h-3.5 w-3.5 text-[#5D6B52]" />

@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { celebrationTimeline, type EventCategory } from '../data/timeline';
 import { downloadEventIcs, getEventGoogleCalendarUrl } from '../utils/calendar';
+import { EditorialReveal } from './MotionPrimitives';
 import { GoldDivider } from './Ornaments';
 
 const CATEGORIES: { key: EventCategory; label: string }[] = [
@@ -39,7 +40,7 @@ export const EventsSchedule: React.FC = () => {
 
       <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
         {/* Section Header */}
-        <div className="mx-auto max-w-2xl text-center">
+        <EditorialReveal className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#B89658]">
             Celebration Timeline
           </p>
@@ -53,7 +54,7 @@ export const EventsSchedule: React.FC = () => {
             &amp; 27th March 2027.
           </p>
           <GoldDivider className="mt-6" compact />
-        </div>
+        </EditorialReveal>
 
         {/* Category Filter Tabs */}
         <div

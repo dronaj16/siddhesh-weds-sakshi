@@ -15,7 +15,7 @@ export const InvitationStory: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
+          viewport={{ once: true, amount: 0.08 }}
           transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
           className="gold-double-frame mx-auto max-w-3xl rounded-3xl bg-[#FFFDF9] px-6 py-12 text-center shadow-[0_24px_60px_-30px_rgba(44,38,33,0.14)] sm:px-14 sm:py-16"
         >

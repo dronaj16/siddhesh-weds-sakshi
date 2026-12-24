@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { weddingConfig } from '../data/weddingConfig';
+import { EventStatusBanner } from './EventStatusBanner';
 
 const NAV_LINKS = [
   { label: 'Invitation', href: '#invitation' },
@@ -35,13 +36,15 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header
-        className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${
-          scrolled
-            ? 'border-b border-[#B89658]/25 bg-[#FAF6F0]/92 py-3 shadow-[0_8px_30px_-20px_rgba(44,38,33,0.18)] backdrop-blur-md'
-            : 'bg-transparent py-5'
-        }`}
-      >
+      <div className="fixed inset-x-0 top-0 z-40">
+        <EventStatusBanner />
+        <header
+          className={`w-full transition-all duration-500 ${
+            scrolled
+              ? 'border-b border-[#B89658]/25 bg-[#FAF6F0]/92 py-3 shadow-[0_8px_30px_-20px_rgba(44,38,33,0.18)] backdrop-blur-md'
+              : 'bg-transparent py-4 sm:py-5'
+          }`}
+        >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 sm:px-8">
           {/* Couple Monogram Wordmark */}
           <a
@@ -97,6 +100,7 @@ export const Header: React.FC = () => {
           </div>
         </div>
       </header>
+      </div>
 
       {/* Mobile Drawer */}
       <AnimatePresence>
